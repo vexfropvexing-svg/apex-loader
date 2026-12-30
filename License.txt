@@ -1,0 +1,53 @@
+APEX LOADER - LICENSE AGREEMENT
+Made by Apex Studios
+Copyright (c) 2026 Apex Studios. All rights reserved.
+
+Please read this before installing. By ticking "I accept the license agreement" you agree to these terms. If you do not agree, do not install or use Apex Loader.
+
+1. Words used here
+"Apex Studios" means the makers of Apex Loader. "Apex Loader" means the app, its installer, its design, name and logo, and the mods made by Apex Studios that come with it (Apex Mods, Apex Poppy Playtime, Apex Undertale, Apex How to Fish and Apex Teardown). It does not mean the games, or the work by other people listed in section 11.
+
+2. What Apex Loader is
+Apex Loader is a free, fan-made program that puts mods into games you already have installed. It is not made by, supported by or connected to the makers of these games. The games, their names and their characters belong to their owners. Apex Loader does not include the games.
+
+3. Who owns it
+Apex Loader belongs to Apex Studios. You get permission to use it. You do not become its owner, and every right that is not given to you here stays with Apex Studios.
+
+4. You may
+- install and use Apex Loader on your own computers for free;
+- share the unchanged installer for free, as long as you say it was made by Apex Studios;
+- make videos, streams and pictures with it, and earn money from those videos and streams.
+
+5. You may not
+- sell, rent or trade Apex Loader, or charge money for it in any way, such as paid downloads, paid access, key or ad-locked links, or as part of a paid bundle;
+- say or suggest that you made it, or publish it under another name;
+- remove, hide or change the "Made by Apex Studios" mark, the copyright lines or this agreement;
+- share a changed version of it, or use its design, name or logo for your own program, without written permission from Apex Studios;
+- add viruses, ads, miners, account stealers or anything else harmful to it;
+- use it to cheat against other players online, or to annoy or harm other people;
+- use it for anything illegal.
+
+6. If somebody breaks these rules
+Your permission to use and share Apex Loader ends as soon as you break this agreement, and you must delete your copies. Apex Studios may ask websites and stores to take down copies that break it. If you paid for Apex Loader, you were tricked: ask for your money back and get the free one.
+
+7. What it does on your PC
+Apex Loader looks for the supported games in your Steam folders. When you click "Inject and play" it copies a mod loader and the mods you chose next to the game, then starts the game through Steam. For Undertale it makes a changed copy of the game's data file and keeps your untouched one next to it. For Teardown it copies the mods into the Teardown folder in your Documents, where that game looks for mods. While you use Apex How to Fish it also keeps copies of your How to Fish worlds. It changes no other files of the games and collects no information about you. The first time Megabonk starts with mods, its mod loader (BepInEx) downloads a small set of Unity files from unity.bepinex.dev. "Play without mods" switches everything off again. When you open Apex Loader it asks the download page of Apex Studios whether there is a newer version. Nothing about you is sent with that beyond what every website sees, and an update is only downloaded when you click it. When you write feedback, your browser opens GitHub with your text filled in. It is only sent when you send it there, under your own GitHub account, and everyone can read it.
+
+8. Mods you add yourself
+A mod can do anything on your PC that a program can. Only add mods from people you trust. Apex Loader does not check them for you. Those mods belong to the people who made them, and their own rules apply.
+
+9. Leaderboards, online play and game rules
+Mods can be against a game's rules, and a game may ban accounts that use them. It is up to you to check. Do not send modded scores to leaderboards, and do not use mods in other people's games without asking them.
+
+10. No warranty
+Apex Loader is given "as is", without any warranty. Mods can make games crash or break save files, so back up your saves first. You use it at your own risk. As far as the law allows, Apex Studios is not responsible for damage, lost progress, bans or other problems. Rights that the law gives you and that cannot be taken away stay yours.
+
+11. Work by other people
+These parts belong to their makers and are included under their own licenses. Nothing in this agreement limits the rights those licenses give you. The full texts are in the "Licenses" folder of Apex Loader.
+- BepInEx 6 (Megabonk) and BepInEx 5 (How to Fish), by the BepInEx team: LGPL 2.1. Source code: github.com/BepInEx/BepInEx
+- UE4SS, by the UE4SS team: MIT. Source code: github.com/UE4SS-RE/RE-UE4SS
+- .NET runtime, by Microsoft: Microsoft .NET Library license
+- Inter, a typeface by Rasmus Andersson: SIL Open Font License 1.1
+
+12. Changes
+A newer version of Apex Loader can come with a newer agreement. The agreement that came with your version counts for that version. If one part of this agreement is not valid where you live, the rest still counts.
