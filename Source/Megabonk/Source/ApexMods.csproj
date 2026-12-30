@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ApexMods</AssemblyName>
+    <RootNamespace>ApexMods</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GameDir Condition="'$(GameDir)'==''">C:\Program Files (x86)\Steam\steamapps\common\Megabonk</GameDir>
+    <!-- Builds against the .NET files BepInEx ships, so nothing has to be downloaded -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <NuGetAudit>false</NuGetAudit>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>none</DebugType>
+    <DefineConstants Condition="'$(SelfTest)'=='true'">$(DefineConstants);SELFTEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup><Compile Remove="Boot\Boot.cs" /></ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(GameDir)\dotnet\System*.dll" Private="false" />
+    <Reference Include="$(GameDir)\dotnet\mscorlib.dll;$(GameDir)\dotnet\netstandard.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll;$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(GameDir)\BepInEx\core\0Harmony.dll;$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll;$(GameDir)\BepInEx\core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\*.dll" Private="false" />
+  </ItemGroup>
+</Project>

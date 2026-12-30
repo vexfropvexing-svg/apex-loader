@@ -1,0 +1,6 @@
+name = Apex Teardown
+author = Apex Studios
+description = A mod menu with god mode, flying, powers, spawning, physics, weather and visuals. Press Insert in a level to open it. Made by Apex Studios.
+tags = Global
+version = 2
+preview = thumb.jpg

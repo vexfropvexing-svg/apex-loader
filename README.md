@@ -33,6 +33,17 @@ The games themselves are not included. You need to have them installed.
 - Use the mods alone. Do not take them into other people's games or onto leaderboards.
 - Windows may warn you the first time, because the app is not signed with a paid certificate.
 
+## Source code
+
+The code of the app and of all five mod menus is in [Source](Source):
+
+- **Apex Loader**: the app, the installer and the updater (C#)
+- **Megabonk** and **How to Fish**: BepInEx mods (C#)
+- **Poppy Playtime** and **Teardown**: Lua
+- **Undertale**: GameMaker code and the script that puts it into the game
+
+It is here so you can see what the app does and learn from it. It is not open source: the [license](License.txt) still counts, so please do not sell it or publish it under another name. Game files, the mod loaders made by other people and the finished art pack are not part of the source.
+
 ## Feedback
 
 Found a bug, or want another game? Click **Feedback** in the app, or [write it here](https://github.com/vexfropvexing-svg/apex-loader/issues/new/choose).

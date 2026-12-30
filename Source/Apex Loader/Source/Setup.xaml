@@ -1,0 +1,58 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Apex Loader Setup" Width="780" Height="540" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen" Background="#0A1220"
+        FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="40" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="0"/></WindowChrome.WindowChrome>
+  <Grid x:Name="Root">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <Grid>
+        <Path Data="M 0,170 L 60,70 L 96,128 L 150,30 L 236,176 L 236,240 L 0,240 Z" Fill="#12243A" VerticalAlignment="Bottom"/>
+        <Path Data="M 0,120 L 44,64 L 92,118 L 140,52 L 236,150 L 236,170 L 0,170 Z" Fill="#183049" VerticalAlignment="Bottom"/>
+        <StackPanel Margin="28,34,20,0">
+          <Grid Width="40" Height="34" HorizontalAlignment="Left"><Path Data="{StaticResource Peak}" Fill="{StaticResource White}"/><Path Data="{StaticResource Snow}" Fill="{StaticResource Accent}"/></Grid>
+          <TextBlock Text="Apex Loader" FontSize="22" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,16,0,28"/>
+          <StackPanel x:Name="Steps"/>
+        </StackPanel>
+        <TextBlock x:Name="MarkText" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Accent}" VerticalAlignment="Bottom" Margin="28,0,0,22"/>
+      </Grid>
+    </Border>
+    <Grid Grid.Column="1" Margin="38,52,34,28">
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid x:Name="PageArea">
+        <StackPanel x:Name="Page0">
+          <TextBlock Text="Mods for your games" FontSize="28" FontWeight="Bold" Foreground="{StaticResource White}" TextWrapping="Wrap"/>
+          <TextBlock Margin="0,14,0,0" FontSize="15.5" LineHeight="24" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Text="Apex Loader puts mods into Megabonk, Poppy Playtime, Undertale, How to Fish and Teardown and starts the game for you. A big mod for each of them is included, and you can add your own."/>
+        </StackPanel>
+        <DockPanel x:Name="Page1">
+          <TextBlock DockPanel.Dock="Top" Text="License agreement" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,0,0,14"/>
+          <CheckBox x:Name="Accept" DockPanel.Dock="Bottom" Style="{StaticResource Tick}" Margin="0,16,0,14" Content="I accept the license agreement"/>
+          <Border Background="{StaticResource Plate}" CornerRadius="12" Padding="18,14,6,14"><ScrollViewer x:Name="LicenseScroll" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="LicenseText" FontSize="13" LineHeight="19" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,0,14,0"/></ScrollViewer></Border>
+        </DockPanel>
+        <StackPanel x:Name="Page2">
+          <TextBlock Text="Where should it go?" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,0,0,18"/>
+          <DockPanel Margin="0,0,0,8">
+            <Button x:Name="Browse" DockPanel.Dock="Right" Style="{StaticResource Button}" Content="Change" Margin="10,0,0,0"/>
+            <Border Background="{StaticResource Plate}" CornerRadius="10" Padding="16,0"><TextBlock x:Name="PathText" VerticalAlignment="Center" Foreground="{StaticResource White}" FontSize="14" TextTrimming="CharacterEllipsis"/></Border>
+          </DockPanel>
+          <TextBlock x:Name="SizeText" FontSize="13" Foreground="{StaticResource Dim}" Margin="2,0,0,26"/>
+          <CheckBox x:Name="Desk" Style="{StaticResource Tick}" IsChecked="True" Content="Put it on the desktop"/>
+          <CheckBox x:Name="Menu" Style="{StaticResource Tick}" IsChecked="True" Content="Add it to the Start menu"/>
+        </StackPanel>
+        <StackPanel x:Name="Page3" VerticalAlignment="Center">
+          <TextBlock Text="Installing" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,0,0,18"/>
+          <Border x:Name="Track" Height="10" CornerRadius="5" Background="{StaticResource Plate}"><Border x:Name="Bar" CornerRadius="5" Background="{StaticResource Accent}" HorizontalAlignment="Left" Width="0"/></Border>
+          <TextBlock x:Name="FileText" FontSize="13" Foreground="{StaticResource Dim}" Margin="0,12,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel x:Name="Page4">
+          <TextBlock x:Name="DoneTitle" Text="Apex Loader is installed" FontSize="26" FontWeight="Bold" Foreground="{StaticResource White}" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DoneText" Margin="0,14,0,0" FontSize="15.5" LineHeight="24" Foreground="{StaticResource Soft}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
+      <DockPanel Grid.Row="1" LastChildFill="False">
+        <Button x:Name="Next" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="Next" MinWidth="130"/>
+        <Button x:Name="Back" DockPanel.Dock="Right" Style="{StaticResource Button}" Content="Back" Margin="0,0,10,0"/>
+      </DockPanel>
+    </Grid>
+    <Button x:Name="CloseButton" Grid.Column="1" Style="{StaticResource Corner}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Close"><Path Data="M 0,0 L 11,11 M 11,0 L 0,11" Stroke="White" StrokeThickness="1.4"/></Button>
+  </Grid>
+</Window>

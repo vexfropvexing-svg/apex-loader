@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8>
+<!-- Draws every letter of the menu font (Inter, SIL Open Font License) at twice its size on one sheet and lists where each one is.
+     Opened by build_font.ps1 with a hidden browser: once for the picture, once for the list. -->
+<style>@font-face{font-family:In;src:url("Inter.woff2");font-weight:100 900}*{margin:0}body{background:#000}canvas{display:block}pre{display:none}</style>
+<canvas id=c width=2048 height=2048></canvas><pre id=out></pre>
+<script>
+// name, size on a 1080p screen, weight, wide character set
+const styles=[['tiny',14.5,500,0],['info',16,470,0],['text',18,600,0],['name',20,620,0],['lead',22,480,0],['head',26,780,0],['title',36,740,-1],['big',58,770,-1]];
+const base=[];for(let i=33;i<127;i++)base.push(i);const latin=[];for(let i=161;i<384;i++)if(i!=173)latin.push(i);
+const extra=[...'–—‘’“”•…€™−×·'].map(q=>q.codePointAt(0));
+const pairs=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:!?\'’-+%/()'].map(q=>q.codePointAt(0));
+async function go(){
+  await Promise.all(styles.map(s=>document.fonts.load(`${s[2]} ${s[1]*2}px In`,'Aé')));
+  const x=c.getContext('2d',{alpha:true}),L=[];x.fillStyle='#fff';x.textBaseline='alphabetic';let px=4,py=4,row=0;
+  for(const [name,size,weight,wide] of styles){
+    x.font=`${weight} ${size*2}px In`;x.fontKerning='normal';const m=x.measureText('Hg'),up=Math.round(m.fontBoundingBoxAscent),down=Math.round(m.fontBoundingBoxDescent);
+    L.push(`style ${name} ${size} ${up/2} ${down/2} ${x.measureText(' ').width/2} ${x.measureText('H').actualBoundingBoxAscent/2}`);const set=[...new Set([...base,...(wide>0?latin:wide<0?latin.slice(30,95):latin.slice(0,95)),...extra])],w={};
+    for(const code of set){const t=String.fromCodePoint(code),g=x.measureText(t),l=Math.ceil(g.actualBoundingBoxLeft)+3,r=Math.ceil(g.actualBoundingBoxRight)+3,a=Math.ceil(g.actualBoundingBoxAscent)+3,d=Math.ceil(g.actualBoundingBoxDescent)+3,W=l+r,H=a+d;w[code]=g.width;
+      if(px+W+4>2048){px=4;py+=row+2;row=0}x.fillText(t,px+l,py+a);L.push(`${code} ${px} ${py} ${W} ${H} ${-l} ${-a} ${(g.width/2).toFixed(3)}`);px+=W+2;row=Math.max(row,H)}
+    const k=[];for(const p of pairs)for(const q of pairs){const s=x.measureText(String.fromCodePoint(p,q)).width-(w[p]??0)-(w[q]??0);if(Math.abs(s)>.35)k.push(`${p},${q},${(s/2).toFixed(2)}`)}L.push('kern '+k.join(' '))}
+  L.push(`used ${py+row}`);out.textContent=L.join('\n');document.title='ready'}
+go();
+</script>
