@@ -37,7 +37,7 @@ class Test : MonoBehaviour
         SaveManager.OnServerLoaded(); SaveManager.CreateServer("Test", false, false, (Difficulty)1); ConnectionManager.Instance.CreateOfflineLobby();
         float end = Time.unscaledTime + 40f; while (!Game.Ready && Time.unscaledTime < end) yield return null; Check("world loaded", Game.Ready); if (!Game.Ready) { yield return Shot("noworld"); Application.Quit(); yield break; }
         yield return Wait(4f); Say("things " + Spawner.All.Count + ", islands " + OnlineIslandManager.CurIsland + ", room " + Game.Here);
-        IEnumerator todo = part.StartsWith("fish") ? Fishing() : part.StartsWith("aim") ? Aiming() : part == "mods" ? Try() : part == "world" ? Places() : Look();
+        IEnumerator todo = part.StartsWith("fish") ? Fishing() : part == "aimmelee" ? Slashing() : part.StartsWith("aim") ? Aiming() : part == "mods" ? Try() : part == "world" ? Places() : Look();
         while (true) { object now; try { if (!todo.MoveNext()) break; now = todo.Current; } catch (Exception e) { Say("FAIL stopped: " + e); break; } yield return now; }
         Say("END"); Application.Quit();
     }
@@ -127,6 +127,16 @@ class Test : MonoBehaviour
     static Vector3 Free(Vector3 ahead, float far) { var c = Game.Cam.transform.position; for (float up = 0.5f; up < 5f; up += 0.5f) foreach (float a in new[] { 15f, -15f }) { var d = Quaternion.Euler(0, a, 0) * ahead * far + Vector3.up * up; if (!Physics.SphereCast(c, 0.8f, d.normalized, out _, d.magnitude + 1f, GameInfo.LevelLayer)) return c + d; } return c + ahead * far; }
     static float Off(Item i) { var c = Game.Cam.transform; return Vector3.Angle(c.forward, i.GetComponentInChildren<Collider>().bounds.center - c.position); }
     static void Face(Vector3 d) { var q = Quaternion.LookRotation(d).eulerAngles; if (q.x > 180) q.x -= 360; Game.Me.Camera._rot = q; }
+    IEnumerator Slashing()
+    {
+        var me = Game.Me; Mods.God.On = Mods.Fed.On = Mods.Freeze.On = true; var fish = Spawner.All.First(q => q.Kind == 1 && q.Prefab.GetComponent<Fish>() != null); var open = Quaternion.Euler(0, 15, 0) * Vector3.forward;
+        foreach (var t in Spawner.All.Where(q => q.Prefab.GetComponent<Melee>() != null).Take(3).Concat(Spawner.All.Where(q => q.Prefab.GetComponent<Melee>() != null).Take(3)).ToList())
+        {
+            Clear(); var made = Spawner.Put(t.Prefab, Game.Here + Vector3.up, false, false); yield return Wait(0.6f); made.PickUp(me, true, true); yield return Wait(1.6f); var m = me.Holding.HeldItem != null ? me.Holding.HeldItem.Melee : null; Check("holding " + t.Name, m != null); if (m == null) continue;
+            Mods.AimWhen.Index = 1; Mods.AimLock.On = Mods.Trigger.On = true; Face(open); int n = Aimer.Fired; var f = Spawner.Put(fish.Prefab, Game.Cam.transform.position + open * (m._range + 4f), false, false); yield return null; f.Rig.useGravity = false; f.Rig.linearVelocity = Vector3.zero; yield return Wait(1.2f); Check("too far away: no swing", Aimer.Fired == n, "range " + m._range); f.DespawnItemOnServer();
+            Face(open); f = Spawner.Put(fish.Prefab, Game.Cam.transform.position + open * (m._range * 0.7f), false, false); yield return null; f.Rig.useGravity = false; f.Rig.linearVelocity = Vector3.zero; n = Aimer.Fired; float end = Time.time + 2f; while (f.Creature.Hp <= 0 && Time.time < end) yield return null; int hp = f.Creature.Hp; end = Time.time + 5f; float say = 0; while (f != null && f.Creature.Hp == hp && !f.Creature.IsDead && Time.time < end) { if (Time.time > say) { say = Time.time + 0.7f; Say("  " + Aimer.Now() + ", fish " + (f.transform.position - Game.Cam.transform.position).ToString("0.00") + " far " + (f.transform.position - Game.Cam.transform.position).magnitude.ToString("0.00") + ", can attack " + m.CanAttack() + ", " + Seen(f)); } yield return null; } if (m._hands.Any(h => h == null)) Check("unfinished " + t.Prefab.name + " is left alone", Aimer.Fired == n); else Check("trigger bot hits with " + t.Name, hp > 0 && Aimer.Fired > n && (f == null || f.Creature.Hp < hp), (Aimer.Fired - n) + " swings, life " + hp + " to " + (f == null ? 0 : f.Creature.Hp)); Mods.AimLock.On = Mods.Trigger.On = false; made.DespawnItemOnServer(); yield return Wait(0.6f);
+        }
+    }
     IEnumerator Aiming()
     {
         var me = Game.Me; Mods.God.On = Mods.Fed.On = true; var fish = Spawner.All.First(t => t.Kind == 1 && t.Prefab.GetComponent<Fish>() != null); var other = Spawner.All.First(t => t.Kind == 1 && t.Prefab.GetComponent<Creature>() is Crab); Clear(); yield return Wait(1f);

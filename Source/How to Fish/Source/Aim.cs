@@ -148,7 +148,7 @@ static class Aimer
         }
         drawn = null; if (it == null) return;
         if (gun != null) { if (gun.CanShoot && !gun.HasCooldown()) Fire(it, gun.Shoot); }
-        else if (blade.CanAttack()) { See(Game.Cam.transform.position, it, out var at, out var size); if ((at - Game.Cam.transform.position).magnitude - size < blade._range) { blade.PrimaryInput(default); blade.PrimaryInputCancel(default); Fired++; } }
+        else if (blade.CanAttack() && blade._hands.All(h => h != null)) { /* the game has an unfinished weapon without hands */ See(Game.Cam.transform.position, it, out var at, out var size); if ((at - Game.Cam.transform.position).magnitude - size < blade._range) { blade.PrimaryInput(default); blade.PrimaryInputCancel(default); Fired++; } }
     }
     static void Fire(Item at, System.Action shoot) { pulled = at; try { shoot(); Fired++; } finally { pulled = null; } }
 

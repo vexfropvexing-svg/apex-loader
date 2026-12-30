@@ -12,7 +12,7 @@ namespace ApexLoader
     /// <summary>Folders of the app itself. A test can point them somewhere else.</summary>
     static class Here
     {
-        public const string Name = "Apex Loader", Version = "1.0.0.4", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
+        public const string Name = "Apex Loader", Version = "1.0.0.5", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
         public static readonly string App = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         public static readonly string Data = Environment.GetEnvironmentVariable("APEXLOADER_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
         public static readonly string TestSteam = Environment.GetEnvironmentVariable("APEXLOADER_STEAM");
