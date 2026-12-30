@@ -1,0 +1,17 @@
+name: Feedback
+description: What you like, and what should be better
+labels: ["feedback"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Your feedback
+      description: What do you like, and what should be better? Everyone can read this, so leave out private things.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Apex Loader
+    validations:
+      required: false
