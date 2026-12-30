@@ -4,7 +4,7 @@ Mod menus for games you play alone, in one app. Free, made by Apex Studios.
 
 ### [Download Apex Loader for Windows](https://github.com/vexfropvexing-svg/apex-loader/releases/latest/download/Apex-Loader-Setup.exe)
 
-Open the file, accept the license, pick a game and click **Inject and play**.
+Open the file, accept the license, pick a game and click **Inject**. If the game is not open, it opens with the mods in. If it is open, Apex Loader restarts it for you.
 
 ## Games
 
@@ -13,6 +13,16 @@ Open the file, accept the license, pick a game and click **Inject and play**.
 - Undertale
 - How to Fish
 - Teardown (new, not tested in the finished game yet)
+
+### Coming next
+
+- Muck
+- Valheim
+- Garry's Mod
+- Geometry Dash
+- Choo-Choo Charles
+- Parcel Delivery Simulator
+- Prison Escape Simulator: Dig Out
 
 The games themselves are not included. You need to have them installed.
 
