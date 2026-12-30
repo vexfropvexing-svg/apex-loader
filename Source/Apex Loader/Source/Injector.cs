@@ -81,7 +81,7 @@ namespace ApexLoader
             var mods = g.Mods();
             foreach (var t in targets)
             {
-                Head(g is Poppy ? t.Name : "Injecting");
+                Head(g.Key == "poppy" ? t.Name : "Injecting");
                 g.PutLoader(t, Say, Bar);
                 foreach (var m in mods) g.Apply(t, m, Say);
                 if (!g.Ready(t) && (mods.Any(m => m.On) || g.NeedsLoader && !g.OnlyOne)) throw new Trouble("The mod loader in " + t.Name + " vanished again. Your virus scanner may have removed it.");
@@ -97,7 +97,7 @@ namespace ApexLoader
                 if ((DateTime.Now - from).TotalSeconds > 60) { Say("Steam is slow today. The mods are in, start the game yourself"); Thread.Sleep(3000); return; }
                 Thread.Sleep(300);
             }
-            Say(g is Poppy ? "The launcher is open, pick a chapter" : g.Title + " is starting");
+            Say(g.Key == "poppy" ? "The launcher is open, pick a chapter" : g.Title + " is starting");
         }
     }
 }

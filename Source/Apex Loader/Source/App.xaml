@@ -38,7 +38,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,12"><StackPanel>
           <StackPanel x:Name="Pages"/>
           <TextBlock Text="Coming next" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Soft}" Margin="12,12,0,3"/>
-          <TextBlock Text="Valheim, Geometry Dash, Choo-Choo Charles, Parcel Delivery Simulator, Prison Escape Simulator" FontSize="12.5" LineHeight="18" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="12,0,6,0"/>
+          <TextBlock Text="Geometry Dash" FontSize="12.5" LineHeight="18" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="12,0,6,0"/>
         </StackPanel></ScrollViewer>
       </DockPanel>
     </Border>

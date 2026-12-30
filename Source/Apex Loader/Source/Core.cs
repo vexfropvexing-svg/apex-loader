@@ -12,7 +12,7 @@ namespace ApexLoader
     /// <summary>Folders of the app itself. A test can point them somewhere else.</summary>
     static class Here
     {
-        public const string Name = "Apex Loader", Version = "1.0.0.2", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
+        public const string Name = "Apex Loader", Version = "1.0.0.3", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
         public static readonly string App = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         public static readonly string Data = Environment.GetEnvironmentVariable("APEXLOADER_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
         public static readonly string TestSteam = Environment.GetEnvironmentVariable("APEXLOADER_STEAM");
@@ -55,6 +55,17 @@ namespace ApexLoader
         }
 
         public static string Find(string folder) => Libraries().Select(l => Path.Combine(l, @"steamapps\common", folder)).FirstOrDefault(Directory.Exists);
+        /// <summary>Where Steam itself says that it put the game.</summary>
+        public static string Find(int id)
+        {
+            foreach (var l in Libraries())
+            {
+                var note = Path.Combine(l, "steamapps", "appmanifest_" + id + ".acf"); if (!File.Exists(note)) continue;
+                var m = Regex.Match(File.ReadAllText(note), "\"installdir\"\\s+\"([^\"]+)\""); if (!m.Success || !Safe.Inside(Path.Combine(l, @"steamapps\common"), m.Groups[1].Value)) continue;
+                var at = Path.Combine(l, @"steamapps\common", m.Groups[1].Value); if (Directory.Exists(at)) return at;
+            }
+            return null;
+        }
 
         /// <summary>Steam needs a moment before it knows that a game was closed, and starts nothing until then.</summary>
         public static void Rest(int id)
@@ -91,14 +102,14 @@ namespace ApexLoader
         public string Key, Title, SteamFolder, Hint, Loader, Kinds;
         public int SteamId;
 
-        public static readonly Game[] All = { new Megabonk(), new Poppy(), new Undertale(), new HowToFish(), new Teardown(), new GarrysMod() };
+        public static readonly Game[] All = { new Megabonk(), new Poppy(), new Undertale(), new HowToFish(), new Teardown(), new GarrysMod(), new AnyUnity("valheim", "Valheim", 892970, "valheim"), new Charles(), new AnyUnity("parcel", "Parcel Delivery Simulator", 4078230), new AnyUnity("prison", "Prison Escape Simulator: Dig Out", 3672720) };
 
         public string Folder
         {
             get
             {
                 var own = Settings.Get(Key + ".folder"); if (own != null && IsGame(own)) return own;
-                var found = Steam.Find(SteamFolder); return found != null && IsGame(found) ? found : null;
+                return new[] { Steam.Find(SteamFolder), Steam.Find(SteamId) }.FirstOrDefault(f => f != null && IsGame(f));
             }
         }
         public abstract bool IsGame(string folder);
@@ -120,7 +131,9 @@ namespace ApexLoader
         protected abstract void Drop(Target t, Mod m);
         protected abstract string Unpack(string file, string temp);
 
-        string Package => Path.Combine(Here.App, "Packages", Key);
+        protected virtual string Package => Path.Combine(Here.App, "Packages", Key);
+        /// <summary>The mod loader that goes next to the game.</summary>
+        protected virtual string LoaderFiles(Target t) => Path.Combine(Package, "loader");
         string Library => Path.Combine(Here.Data, "Mods", Key);
         const string Receipt = "Apex Loader files.txt";
         /// <summary>Whether we put files into that folder once, also when the app was installed anew since.</summary>
@@ -212,7 +225,7 @@ namespace ApexLoader
             if (heart && File.Exists(proxy)) { say(Loader + " is already there"); return; }
             if (heart && File.Exists(off)) { File.Move(off, proxy); say(Loader + " woken up again"); return; }
             if (!heart && File.Exists(proxy)) throw new Trouble($"{t.Name} already has a {Proxy} from another program. Remove that program first, then try again.");
-            var from = Path.Combine(Package, "loader"); var files = Directory.GetFiles(from, "*", SearchOption.AllDirectories);
+            var from = LoaderFiles(t); var files = Directory.GetFiles(from, "*", SearchOption.AllDirectories);
             for (int i = 0; i < files.Length; i++)
             {
                 var rel = files[i].Substring(from.Length + 1);
@@ -360,6 +373,37 @@ namespace ApexLoader
         protected override string Heart => @"BepInEx\core\BepInEx.Preloader.dll";
     }
 
+    /// <summary>
+    /// A Unity game whose menu was written without the game at hand. So the loader looks for itself: where Steam put it, what its program is called,
+    /// and whether it runs normal .NET code or was turned into C++, which decides the mod loader. Both come from the games that already have them.
+    /// </summary>
+    sealed class AnyUnity : Unity
+    {
+        readonly string exe;
+        public AnyUnity(string key, string title, int id, string exe = null) { Key = key; Title = title; SteamId = id; this.exe = exe; SteamFolder = title.Replace(":", ""); }
+
+        /// <summary>The program next to its own _Data folder, in the folder itself or one below.</summary>
+        string Program(string folder)
+        {
+            if (folder == null || !Directory.Exists(folder)) return null;
+            try
+            {
+                foreach (var at in new[] { folder }.Concat(Directory.GetDirectories(folder)))
+                    foreach (var d in Directory.GetDirectories(at, "*_Data")) { var n = Path.GetFileName(d); n = n.Substring(0, n.Length - 5); if (File.Exists(Path.Combine(at, n + ".exe")) && (exe == null || Same(exe, n))) return Path.Combine(at, n + ".exe"); }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            return null;
+        }
+        static bool Cpp(string root) => File.Exists(Path.Combine(root, "GameAssembly.dll"));
+        public override bool IsGame(string folder) => Program(folder) != null;
+        public override List<Target> Targets() { var p = Program(Folder); return p == null ? new List<Target>() : new List<Target> { new Target { Name = Title, Root = Path.GetDirectoryName(p) } }; }
+        public override string[] Processes { get { var p = Program(Folder); return p == null ? new string[0] : new[] { Path.GetFileNameWithoutExtension(p) }; } }
+        protected override string Heart { get { var p = Program(Folder); return p != null && Cpp(Path.GetDirectoryName(p)) ? @"BepInEx\core\BepInEx.Unity.IL2CPP.dll" : @"BepInEx\core\BepInEx.Preloader.dll"; } }
+        protected override string Package => Path.Combine(Here.App, "Packages", "unity");
+        protected override string LoaderFiles(Target t) => Path.Combine(Here.App, "Packages", Cpp(t.Root) ? "megabonk" : "howtofish", "loader");
+        protected override string From(Target t, Mod m, string kind) { var other = Path.Combine(m.Source, kind + "-il2cpp"); return Cpp(t.Root) && Directory.Exists(other) ? other : base.From(t, m, kind); }
+    }
+
     /// <summary>A Unity game, its mods run on BepInEx.</summary>
     abstract class Unity : Game
     {
@@ -392,10 +436,12 @@ namespace ApexLoader
                 }
         }
 
+        /// <summary>Where the files for this game lie in a mod.</summary>
+        protected virtual string From(Target t, Mod m, string kind) => Path.Combine(m.Source, kind);
         protected override void Put(Target t, Mod m, Action<string> say)
         {
             int n = 0;
-            foreach (var kind in kinds) { var from = Path.Combine(m.Source, kind); if (Directory.Exists(from)) n += CopyNew(t, from, Path.Combine(At(kind, true), m.Id)); }
+            foreach (var kind in kinds) { var from = From(t, m, kind); if (Directory.Exists(from)) n += CopyNew(t, from, Path.Combine(At(kind, true), m.Id)); }
             say(m.Title + (n == 0 ? " is up to date" : $" injected, {n} files"));
         }
 
@@ -425,7 +471,7 @@ namespace ApexLoader
     }
 
     /// <summary>An Unreal game in five chapters, its mods run on UE4SS.</summary>
-    sealed class Poppy : Game
+    class Poppy : Game
     {
         public Poppy() { Key = "poppy"; Title = "Poppy Playtime"; SteamFolder = "Poppy Playtime"; SteamId = 1721470; Loader = "UE4SS"; Kinds = "*.zip;*.pak"; Hint = "Press Right Shift in the game to open the menu"; }
 
@@ -434,7 +480,7 @@ namespace ApexLoader
         static readonly HashSet<string> parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "shared", "Keybinds", "BPML_GenericFunctions", "BPModLoaderMod", "CheatManagerEnablerMod", "ConsoleCommandsMod", "ConsoleEnablerMod", "LineTraceMod", "SplitScreenMod", "ActorDumperMod", "EventViewerMod", "jsbLuaProfilerMod" };
 
         public override bool IsGame(string folder) => Directory.Exists(folder) && Find(folder).Any();
-        static IEnumerable<Target> Find(string folder)
+        protected virtual IEnumerable<Target> Find(string folder)
         {
             foreach (var a in Directory.GetDirectories(folder))
                 foreach (var b in Directory.GetDirectories(a))
@@ -491,17 +537,29 @@ namespace ApexLoader
         {
             var id = Id(Path.GetFileNameWithoutExtension(file)); var at = Path.Combine(temp, "in");
             if (file.EndsWith(".pak", StringComparison.OrdinalIgnoreCase)) { var p = Path.Combine(temp, "out", id, "paks"); Directory.CreateDirectory(p); File.Copy(file, Path.Combine(p, Path.GetFileName(file))); return id; }
-            if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new Trouble("A Poppy Playtime mod is a .zip or a .pak.");
+            if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new Trouble($"A {Title} mod is a .zip or a .pak.");
             Unzip(file, at);
             var all = Directory.GetFiles(at, "*", SearchOption.AllDirectories);
             bool Start(string f) { var d = Path.GetFileName(Path.GetDirectoryName(f)); return Same(d, "Scripts") && Same(Path.GetFileName(f), "main.lua") || Same(d, "dlls") && Same(Path.GetFileName(f), "main.dll"); }
             var mods = all.Where(Start).Select(f => Path.GetDirectoryName(Path.GetDirectoryName(f))).Distinct().Where(d => !parts.Contains(Path.GetFileName(d))).ToList();
             var paks = all.Where(f => new[] { ".pak", ".ucas", ".utoc" }.Contains(Path.GetExtension(f).ToLowerInvariant())).ToList();
-            if (mods.Count == 0 && paks.Count == 0) throw new Trouble("There is no Poppy Playtime mod in that zip. It should have a Scripts folder or a .pak inside.");
+            if (mods.Count == 0 && paks.Count == 0) throw new Trouble($"There is no {Title} mod in that zip. It should have a Scripts folder or a .pak inside.");
             if (mods.Count > 1) throw new Trouble("There is more than one mod in that zip. Add them one at a time.");
             if (mods.Count == 1) { if (!Same(mods[0], at)) id = Id(Path.GetFileName(mods[0])); CopyAll(mods[0], Path.Combine(temp, "out", id, "mod")); }
             foreach (var p in paks) { if (mods.Count == 1 && p.StartsWith(mods[0] + "\\", StringComparison.OrdinalIgnoreCase)) continue; var to = Path.Combine(temp, "out", id, "paks"); Directory.CreateDirectory(to); File.Copy(p, Path.Combine(to, Path.GetFileName(p)), true); }
             return id;
         }
+    }
+
+    /// <summary>One Unreal game instead of five chapters, with the same mod loader. Its program is looked for, because the menu was written without the game.</summary>
+    sealed class Charles : Poppy
+    {
+        public Charles() { Key = "charles"; Title = SteamFolder = "Choo-Choo Charles"; SteamId = 1766740; }
+        protected override IEnumerable<Target> Find(string folder)
+        {
+            foreach (var a in Directory.GetDirectories(folder)) { var win = Path.Combine(a, @"Binaries\Win64"); if (Directory.Exists(win) && Directory.GetFiles(win, "*-Win64-Shipping.exe").Any()) yield return new Target { Name = Title, Root = win }; }
+        }
+        public override string[] Processes => Targets().SelectMany(t => Directory.GetFiles(t.Root, "*-Win64-Shipping.exe")).Select(Path.GetFileNameWithoutExtension).ToArray();
+        protected override string LoaderFiles(Target t) => Path.Combine(Here.App, "Packages", "poppy", "loader");
     }
 }

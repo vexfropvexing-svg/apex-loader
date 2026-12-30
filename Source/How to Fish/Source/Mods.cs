@@ -54,7 +54,9 @@ static class Game
     public static bool Alone => PlayerManager.Players == null || PlayerManager.Players.Count <= 1;
     /// <summary>A mod that changes the game ran since the start. From then on no Steam achievements are unlocked.</summary>
     public static bool Used;
-    public static IEnumerable<Creature> Living() => ItemManager.Items.Values.Where(i => i != null && i.Creature != null && !i.Creature.IsDead && !i.IsDestroying).Select(i => i.Creature);
+    /// <summary>Everything lying around, each thing once. The game keeps one entry for every body part, so one fish is in its list several times.</summary>
+    public static IEnumerable<Item> Items => ItemManager.Items.Values.Where(i => i != null).Distinct();
+    public static IEnumerable<Creature> Living() => Game.Items.Where(i => i != null && i.Creature != null && !i.Creature.IsDead && !i.IsDestroying).Select(i => i.Creature);
     public static Vector3 Here => Me.Transform.position;
     public static Camera Cam => Me.CurCam != null ? Me.CurCam : Camera.main;
     public static void Kill(Creature c, int damage = 999999) => c.LocalHit(c.transform, c.transform.position, Vector3.up, Me, damage, false, Vector3.zero, false, false, false);
@@ -81,9 +83,9 @@ static class Mods
     static void At(Page p, string g) { page = p; group = g; }
 
     public static Switch God, Fed, Clean, Air, Fly, Ghost, Dry, WaterWalk, Bite, KeepBait, Knock, Magnet, OneHit, Ammo, NoRecoil, Auto, Magic, Boom, Aura, Freeze, BoatFly, BoatUp, Shiny, Dead, Free, Disco, NoHud, Beams, Bursts, Mark, ListOn, Honest, Remember,
-        SeeCreatures, SeeBosses, SeeItems, SeeBoat, Lines, Rainbow;
-    public static Slider Speed, Jump, FlySpeed, Lucky, Reel, Cast, Pull, Weight, Price, Damage, Fire, Spread, Pellets, AuraFar, BoatSpeed, Count, Gravity, Time_, Fog, Fov, Colour, Bloom, See, Hue;
-    public static Choice Catch, Weather, Trail, Ring, Filter, Sky, Cross, Difficulty_;
+        SeeCreatures, SeeBosses, SeeItems, SeeBoat, Lines, Rainbow, AutoFish, FishLines, IslandLines;
+    public static Slider Speed, Jump, FlySpeed, Lucky, Reel, Cast, Pull, Weight, Price, Damage, Fire, Spread, Pellets, AuraFar, BoatSpeed, Count, Gravity, Time_, Fog, Fov, Colour, Bloom, See, Hue, Throw, Many;
+    public static Choice After, Catch, Weather, Trail, Ring, Filter, Sky, Cross, Difficulty_;
     public static Row MenuKeyRow, TeleportRow;
     static Vector3? spot;
 
@@ -100,11 +102,16 @@ static class Mods
         B("Remember this spot", "Keeps where you stand", () => { spot = Game.Here; Hud.Say("Spot remembered"); }); B("Back to the spot", "Goes to the remembered place", () => { if (spot is Vector3 p) Go(p); else Hud.Say("No spot remembered yet", D.Gold); });
         B("Back to the island", "The start of this island", () => Go(SpawnManager.GetPlayerSpawnPos(Game.Here))); B("Go to the boat", "Puts you on top of it", () => { var b = BoatManager.Boat; if (b != null) Go(b.VisualBoat.position + Vector3.up * 3f); });
 
+        At(Page.Fishing, "Auto fish");
+        AutoFish = S("Auto fish", "Throws, waits and pulls by itself"); After = C("With the catch", "What auto fish does with it", "Keep them", "Keep them alive", "Sell them", "Cook and sell");
+        Many = V("Fish per catch", "More fish with every bite", 1, 20, 1, 1, ""); Throw = V("Throw distance", "How far auto fish throws", 6, 60, 1, 18, " m");
+        At(Page.Fishing, "Tracers");
+        FishLines = S("Fish tracers", "A line to every fish out there"); IslandLines = S("Island tracers", "A line to every island");
         At(Page.Fishing, "Bites");
         Bite = S("Instant bite", "A fish takes the bait at once"); KeepBait = S("Bait never runs out", "Using bait costs nothing"); Lucky = V("Shiny chance", "How many catches are shiny", 0, 100, 1, 0, "%");
         Catch = Add(new Choice { Name = "Always catch", Hint = "Pick what bites", List = () => Spawner.Fish });
         At(Page.Fishing, "Rod");
-        Reel = V("Reel speed", "How fast the line comes in", 1, 8, 0.1f); Cast = V("Cast distance", "How far the bait flies", 1, 6, 0.1f); Pull = V("Pull damage", "Pulling hurts the fish", 1, 50, 1); Knock = S("Catches come up dead", "No fight with the fish");
+        Reel = V("Reel speed", "How fast the line comes in", 1, 8, 0.1f); Cast = V("Cast distance", "How far the bait flies", 1, 6, 0.1f); Pull = V("Pull damage", "Pulling hurts the fish", 1, 50, 1); Knock = S("Catches come up dead", "No fight with the fish"); B("Get a fishing rod", "Lies down in front of you", Rod); B("Pull it in now", "What is on the hook comes to you", Now);
         At(Page.Fishing, "Catch");
         Weight = V("Fish weight", "Heavier fish sell for more", 1, 20, 0.5f); Price = V("Sell price", "For everything you sell", 1, 100, 1); Magnet = S("Fish magnet", "Dead fish nearby come to you");
         B("Bring all fish to me", "Every dead fish in the world", () => { int n = 0; foreach (var i in Loose()) { Pull2(i, n++); } Hud.Say(n + " brought to you"); });
@@ -116,8 +123,8 @@ static class Mods
         Fire = V("Fire rate", "Time between shots", 1, 10, 0.5f); Auto = S("Every gun automatic", "Hold to keep shooting"); Spread = V("Spread", "0 is perfectly straight", 0, 5, 0.1f); Pellets = V("Bullets per shot", "More bullets each time", 1, 20, 1, 1, "");
         Magic = S("Magic bullets", "Shots hit what is closest to your aim"); Boom = S("Exploding hits", "What you hit blows up");
         At(Page.Combat, "Creatures");
-        Aura = S("Kill aura", "Kills what comes near you"); AuraFar = V("Aura size", "How far it reaches", 3, 100, 1, 15, " m"); Freeze = S("Freeze creatures", "Nothing alive moves");
-        B("Kill everything", "All living creatures", () => { int n = 0; foreach (var c in Game.Living().ToList()) { Game.Kill(c); n++; } Hud.Say(n + " killed"); }); B("Kill the boss", "Ends the boss fight", () => { if (BossManager.Boss != null) Game.Kill(BossManager.Boss); else Hud.Say("No boss right now", D.Gold); });
+        Aura = S("Kill aura", "Kills what is near, not your hook"); AuraFar = V("Aura size", "How far it reaches", 3, 100, 1, 15, " m"); Freeze = S("Freeze creatures", "Nothing alive moves");
+        B("Kill everything", "All living creatures", () => { int n = 0; foreach (var c in Game.Living().Where(Angler.Loose).ToList()) { Game.Kill(c); n++; } Hud.Say(n + " killed"); }); B("Kill the boss", "Ends the boss fight", () => { if (BossManager.Boss != null) Game.Kill(BossManager.Boss); else Hud.Say("No boss right now", D.Gold); });
         B("Explosion where you look", "Keep some distance", () => Blast(Game.Aim(200f)));
 
         At(Page.Boat, "Drive");
@@ -128,7 +135,7 @@ static class Mods
         B("Next boat skin", "Goes through all skins", () => { var b = BoatManager.Boat; if (b != null) b.ServerSetSkin((byte)((b.CurSkin + 1) % b.SkinPreset.Skins.Count)); });
 
         At(Page.Spawn, "How it spawns");
-        Count = V("How many", "With each click", 1, 20, 1, 1, ""); Shiny = S("Shiny", "Creatures come out shiny"); Dead = S("Dead", "Creatures come out dead"); B("Remove loose creatures", "All that nobody holds, bosses stay", () => { int n = 0; foreach (var i in ItemManager.Items.Values.ToList()) if (i != null && !i.HasPlayerHolder && !i.IsInInventory && !i.IsQuestItem && i.Creature != null && i.Creature.BossType == 0) { i.DespawnItemOnServer(); n++; } Hud.Say(n + " removed"); });
+        Count = V("How many", "With each click", 1, 20, 1, 1, ""); Shiny = S("Shiny", "Creatures come out shiny"); Dead = S("Dead", "Creatures come out dead"); B("Remove loose creatures", "All that nobody holds, bosses stay", () => { int n = 0; foreach (var i in Game.Items.ToList()) if (i != null && !i.HasPlayerHolder && !i.IsInInventory && !i.IsQuestItem && i.Creature != null && i.Creature.BossType == 0) { i.DespawnItemOnServer(); n++; } Hud.Say(n + " removed"); });
 
         At(Page.World, "Rules");
         Gravity = V("Gravity", "0.1 is like the moon", 0.1f, 3, 0.1f); Time_ = V("Game speed", "Slow motion or fast", 0.1f, 5, 0.1f); Difficulty_ = Add(new Choice { Name = "Difficulty", Hint = "Changes this world", List = () => Hard });
@@ -180,10 +187,20 @@ static class Mods
             OnlineIslandManager.ToggleTeleportPlayers(true, true); OnlineIslandManager.Instance.SpawnIsland((byte)(i - 1), true, Game.Me, at); Menu.Toggle(false); return;
         }
     }
-    static IEnumerable<Item> Loose() => ItemManager.Items.Values.Where(i => i != null && i.Creature != null && i.Creature.IsDead && !i.HasPlayerHolder && !i.IsInInventory && !i.IsQuestItem && !i.IsDestroying && i.BirdHolder == null).ToList();
-    static void Pull2(Item i, int n) { var f = Game.Cam.transform.forward; f.y = 0; i.Rig.position = Game.Here + f.normalized * 2.2f + Vector3.up * (0.6f + n % 12 * 0.35f) + UnityEngine.Random.insideUnitSphere * 0.5f; i.Rig.linearVelocity = Vector3.zero; }
-    static float Best() { float at = 1f, top = -1f; for (float c = 0; c <= 2f; c += 0.02f) { float v = GameInfo.CooknessWorthCurve.Evaluate(c); if (v > top) { top = v; at = c; } } return at; }
+    static IEnumerable<Item> Loose() => Game.Items.Where(i => i != null && i.Creature != null && i.Creature.IsDead && !i.HasPlayerHolder && !i.IsInInventory && !i.IsQuestItem && !i.IsDestroying && i.BirdHolder == null && i.AttachedRod == null).ToList();
+    public static void Pull2(Item i, int n) { var f = Game.Cam.transform.forward; f.y = 0; i.Rig.position = Game.Here + f.normalized * 2.2f + Vector3.up * (0.6f + n % 12 * 0.35f) + UnityEngine.Random.insideUnitSphere * 0.5f; i.Rig.linearVelocity = Vector3.zero; }
+    public static float Best() { float at = 1f, top = -1f; for (float c = 0; c <= 2f; c += 0.02f) { float v = GameInfo.CooknessWorthCurve.Evaluate(c); if (v > top) { top = v; at = c; } } return at; }
     static void Sell() { int n = 0, before = MoneyManager.Money; foreach (var i in Loose()) { MoneyManager.SellItem(i); i.DespawnItemOnServer(); n++; } Hud.Say(n + " sold for $" + (MoneyManager.Money - before).ToString("N0")); }
+    static void Rod()
+    {
+        var best = Spawner.All.Select(t => t.Prefab).Where(p => p.GetComponent<FishingRod>() != null).OrderByDescending(p => p.Cost).FirstOrDefault(); if (best == null) { Hud.Say("No fishing rod found", D.Bad); return; }
+        var f = Game.Cam.transform.forward; f.y = 0; Spawner.Put(best, Game.Here + f.normalized * 1.5f + Vector3.up, false, false); Hud.Say(best.GetName());
+    }
+    static void Now()
+    {
+        var i = Game.Me.Holding.HeldItem; var rod = i != null ? i.FishingRod : null; var on = rod != null ? rod.Bait.ItemOnBait : null; if (on == null) { Hud.Say("Nothing is on the hook", D.Gold); return; }
+        rod._curLineLengthMulti = 0; rod.ReleaseItem(on); Plugin.Me.StartCoroutine(Later(() => { if (on != null) Pull2(on, 0); }));
+    }
     static float nextBlast;
     public static void Blast(Vector3 at)
     {
@@ -201,12 +218,12 @@ static class Mods
         v = was * by; if (Mathf.Approximately(by, 1f)) first.Remove(key);
     }
     static readonly Dictionary<Weapon, (bool auto, int pellets)> guns = new();
-    static float gravity, auraNext; static bool god, timed, hid; static int hard;
+    static float gravity; static bool god, timed, hid; static int hard;
 
     public static void Tick()
     {
         if (!Game.Ready) { if (god) { god = false; PlayerManager.InGodMode = false; } if (timed) { timed = false; Time.timeScale = 1f; } if (gravity != 0) { Physics.gravity = Vector3.down * gravity; gravity = 0; } first.Clear(); guns.Clear(); return; }
-        if (!Game.Used) Game.Used = Rows.Any(r => r.Page != Page.Settings && r.Page != Page.Visuals && r.Page != Page.Finder && r.Page != Page.Spawn && (r is Switch { On: true } || r is Slider { Changed: true } || r is Choice { Index: > 0 }));
+        if (!Game.Used) Game.Used = Rows.Any(r => r.Page != Page.Settings && r.Page != Page.Visuals && r.Page != Page.Finder && r.Page != Page.Spawn && r != FishLines && r != IslandLines && (r is Switch { On: true } || r is Slider { Changed: true } || r is Choice { Index: > 0 }));
         var me = Game.Me; var move = me.Movement; var life = me.Vitals;
         if (God.On) PlayerManager.InGodMode = god = true; else if (god) { god = false; PlayerManager.InGodMode = false; }
         if (Fed.On && life.Fullness < 95) life.RestoreFullness(100); if (Clean.On) { if (life._syncedPoison.Value != 0) life._syncedPoison.Value = 0; if (life._syncedFire.Value != 0) life._syncedFire.Value = 0; }
@@ -225,7 +242,7 @@ static class Mods
             Scale(gun, "wait", ref gun._timeBetweenShots, 1f / Fire.Value); Scale(gun, "wide", ref gun._spread, Spread.Value);
             if (!guns.TryGetValue(gun, out var was)) guns[gun] = was = (gun._fullAuto, gun._projectileCountPerShot); gun._fullAuto = was.auto || Auto.On; gun._projectileCountPerShot = was.pellets * (int)Pellets.Value;
         }
-        if ((Aura.On) && Time.time > auraNext) { auraNext = Time.time + 0.25f; int n = 0; foreach (var c in Game.Living().ToList()) if ((c.transform.position - Game.Here).sqrMagnitude < AuraFar.Value * AuraFar.Value && n++ < 8) Game.Kill(c); }
+        Angler.Aura(); Angler.Tick();
         if (NoHud.On != hid) { hid = NoHud.On; PlayerUI.ToggleMainCanvas(!hid); }
         var boat = BoatManager.Boat; if (boat != null) Scale(boat, "fast", ref boat._maxVelocity, BoatSpeed.Value);
     }

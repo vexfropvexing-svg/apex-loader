@@ -14,14 +14,16 @@ Open the file, accept the license, pick a game and click **Inject**. If the game
 - How to Fish
 - Teardown (new, not tested in the finished game yet)
 - Garry's Mod, single player only (new, not tested in the finished game yet)
+- Valheim, your own world only (new, **not tested**)
+- Choo-Choo Charles (new, **not tested**)
+- Parcel Delivery Simulator (new, **not tested**)
+- Prison Escape Simulator: Dig Out (new, **not tested**)
+
+**Not tested** means just that: these four menus were written without having the games, and nobody has started them in the real game yet. They may do nothing, or only work in part. Back up your saves before you try one, and use **Feedback** to tell us what happens.
 
 ### Coming next
 
-- Valheim
-- Geometry Dash
-- Choo-Choo Charles
-- Parcel Delivery Simulator
-- Prison Escape Simulator: Dig Out
+- Geometry Dash (it needs other tools than the rest, so there is no menu for it yet)
 
 The games themselves are not included. You need to have them installed.
 
@@ -35,11 +37,13 @@ The games themselves are not included. You need to have them installed.
 
 ## Source code
 
-The code of the app and of all six mod menus is in [Source](Source):
+The code of the app and of all the mod menus is in [Source](Source):
 
 - **Apex Loader**: the app, the installer and the updater (C#)
 - **Megabonk** and **How to Fish**: BepInEx mods (C#)
 - **Poppy Playtime**, **Teardown** and **Garry's Mod**: Lua
+- **Unity Games**: one menu for Valheim, Parcel Delivery Simulator and Prison Escape Simulator (C#)
+- **Choo-Choo Charles**: the script that makes its menu out of the Poppy Playtime one
 - **Undertale**: GameMaker code and the script that puts it into the game
 
 It is here so you can see what the app does and learn from it. It is not open source: the [license](License.txt) still counts, so please do not sell it or publish it under another name. Game files, the mod loaders made by other people and the finished art pack are not part of the source.

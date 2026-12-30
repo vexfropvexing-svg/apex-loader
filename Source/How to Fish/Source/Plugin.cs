@@ -12,7 +12,7 @@ namespace ApexFish;
 [BepInPlugin("apexstudios.howtofish", "Apex How to Fish", Version)]
 public class Plugin : BaseUnityPlugin
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     internal static Plugin Me; internal static ManualLogSource Log;
     static bool backed; static string lastError; Harmony harmony;
 
@@ -21,7 +21,7 @@ public class Plugin : BaseUnityPlugin
         Me = this; Log = Logger; gameObject.hideFlags = HideFlags.HideAndDontSave; DontDestroyOnLoad(gameObject); useGUILayout = false;
         Mods.Build(); Settings.Load(); harmony = new Harmony("apexstudios.howtofish"); int bad = 0;
         // One by one, so a change in the game only takes away the mods that need it
-        foreach (var t in typeof(Patches).GetNestedTypes()) try { harmony.CreateClassProcessor(t).Patch(); } catch (Exception e) { bad++; Log.LogError("Patch " + t.Name + ": " + e.Message); }
+        foreach (var t in typeof(Patches).GetNestedTypes().Concat(typeof(FishingPatches).GetNestedTypes())) try { harmony.CreateClassProcessor(t).Patch(); } catch (Exception e) { bad++; Log.LogError("Patch " + t.Name + ": " + e.Message); }
         Log.LogInfo($"Apex How to Fish {Version}, made by Apex Studios: {Mods.Rows.Count} rows, {bad} patches failed");
 #if TEST
         gameObject.AddComponent<Test>();
@@ -94,9 +94,9 @@ static class Patches
     [HarmonyPatch(typeof(CreatureManager), "HookItem")]
     public static class Hooked
     {
-        static void Postfix(Bait bait)
+        static void Postfix(Bait bait, bool __runOriginal)
         {
-            var i = bait.ServerItemOnBait; if (i == null || !Game.Ready || bait.FishingRod.Holder != Game.Me) return; if (Mods.Weight.Changed) i._syncedRandomWeight.Value *= Mods.Weight.Value;
+            var i = bait.ServerItemOnBait; if (!__runOriginal || i == null || !Game.Ready || bait.FishingRod.Holder != Game.Me) return; Angler.Plan(bait, i); if (Mods.Weight.Changed) i._syncedRandomWeight.Value *= Mods.Weight.Value;
             if (Mods.Knock.On && i.Creature != null) Plugin.Me.StartCoroutine(Drop(i.Creature));
         }
         static System.Collections.IEnumerator Drop(Creature c) { for (int i = 0; i < 12; i++) { yield return new WaitForSeconds(0.15f); if (c == null || c.IsDead) yield break; Game.Kill(c); } }

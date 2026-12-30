@@ -96,28 +96,49 @@ static class Spawner
 /// <summary>Names and lines over things in the world.</summary>
 static class Finder
 {
-    static readonly List<(Transform at, string name, Creature life, Color tone, bool far)> found = new(); static float next;
+    static readonly List<(Transform at, string name, Creature life, Color tone, bool far, bool line)> found = new(); static readonly List<(Vector3 at, string name, bool locked)> islands = new(); static float next;
     public static void Draw()
     {
-        if (!Game.Ready || Menu.Open || !(Mods.SeeCreatures.On || Mods.SeeBosses.On || Mods.SeeItems.On || Mods.SeeBoat.On)) return;
+        if (!Game.Ready || Menu.Open || !(Mods.SeeCreatures.On || Mods.SeeBosses.On || Mods.SeeItems.On || Mods.SeeBoat.On || Mods.FishLines.On || Mods.IslandLines.On)) return;
         if (Time.unscaledTime > next)
         {
             next = Time.unscaledTime + 0.3f; found.Clear();
-            foreach (var i in ItemManager.Items.Values)
+            foreach (var i in Game.Items)
             {
                 if (i == null || i.HasPlayerHolder || i.IsInInventory || i.IsDestroying) continue; var c = i.Creature; bool boss = c != null && (int)c.BossType != 0;
-                if (boss ? Mods.SeeBosses.On : c != null ? Mods.SeeCreatures.On : Mods.SeeItems.On) found.Add((i.transform, i.GetName(), c, boss ? D.Bad : c != null ? c.IsDrip ? D.Gold : D.Accent : D.Good, boss));
+                bool fish = c != null && !boss && Mods.FishLines.On; if (fish || (boss ? Mods.SeeBosses.On : c != null ? Mods.SeeCreatures.On : Mods.SeeItems.On)) found.Add((i.transform, i.GetName(), c, boss ? D.Bad : c != null ? c.IsDrip ? D.Gold : D.Accent : D.Good, boss || fish, fish || Mods.Lines.On));
             }
-            if (Mods.SeeBoat.On && BoatManager.Boat != null) found.Add((BoatManager.Boat.VisualBoat, "Boat", null, D.White, true));
+            if (Mods.SeeBoat.On && BoatManager.Boat != null) found.Add((BoatManager.Boat.VisualBoat, "Boat", null, D.White, true, Mods.Lines.On)); Islands();
         }
-        var cam = Game.Cam; if (cam == null) return; var me = cam.transform.position; int n = 0;
+        var cam = Game.Cam; if (cam == null) return; var me = cam.transform.position; int n = 0; DrawIslands(cam);
         foreach (var f in found)
         {
             if (f.at == null) continue; float d = (f.at.position - me).magnitude; if (!f.far && d > Mods.See.Value || n++ > 90) continue; var p = cam.WorldToScreenPoint(f.at.position + Vector3.up * 0.5f); if (p.z < 0.3f) continue;
             float x = p.x / Screen.width * D.W, y = D.H - p.y / Screen.height * D.H; if (x < -100 || x > D.W + 100 || y < -50 || y > D.H + 50) continue; float a = f.far ? 1f : Mathf.Lerp(1f, 0.35f, d / Mods.See.Value);
-            if (Mods.Lines.On) D.Ray(D.W / 2, D.H - 40, x, y, f.tone.With(0.4f * a), 1.2f);
+            if (f.line) D.Ray(D.W / 2, D.H - 40, x, y, f.tone.With(0.4f * a), 1.2f);
             D.Mid(f.name, x + 1, y - 13, 14, Color.black.With(0.7f * a), true); D.Mid(f.name, x, y - 14, 14, f.tone.With(a), true); D.Mid(Mathf.RoundToInt(d) + " m", x, y + 3, 12, D.White.With(0.8f * a));
             if (f.life != null && !f.life.IsDead && f.life.MaxHp > 0) { float hp = Mathf.Clamp01((float)f.life.Hp / f.life.MaxHp); D.Box(x - 24, y + 14, 48, 4, 2, Color.black.With(0.55f * a)); D.Box(x - 24, y + 14, Mathf.Max(2, 48 * hp), 4, 2, Color.Lerp(D.Bad, D.Good, hp).With(a)); }
+        }
+    }
+    /// <summary>All big islands and the small one that is there right now.</summary>
+    static void Islands()
+    {
+        islands.Clear(); if (!Mods.IslandLines.On || IslandManager._instance == null) return; var all = IslandManager._instance._islandInfos;
+        for (int i = 0; i < all.Length; i++) if (all[i] != null && all[i]._spawnPosition != null) islands.Add((i == OnlineIslandManager.CurIsland ? Island.IslandPos : all[i].IslandPosition, "Island " + (i + 1), i > OnlineIslandManager.MaxIslandUnlocked));
+        if (Island.MiniIsland != null) islands.Add((Island.MiniPos, "Small island", false));
+    }
+    /// <summary>Where a place is on the screen. What is behind you or to the side ends up at the edge.</summary>
+    static Vector2 Edge(Camera cam, Vector3 at)
+    {
+        var p = cam.WorldToScreenPoint(at); float x = p.x / Screen.width * D.W, y = D.H - p.y / Screen.height * D.H; if (p.z > 0.3f && x > 60 && x < D.W - 60 && y > 40 && y < D.H - 60) return new Vector2(x, y);
+        var d = cam.transform.InverseTransformPoint(at); var v = new Vector2(d.x, -d.y); if (v.sqrMagnitude < 0.01f) v = Vector2.up; float k = Mathf.Min((D.W / 2 - 70) / Mathf.Max(0.01f, Mathf.Abs(v.x)), (D.H / 2 - 70) / Mathf.Max(0.01f, Mathf.Abs(v.y))); return new Vector2(D.W / 2, D.H / 2) + v * k;
+    }
+    static void DrawIslands(Camera cam)
+    {
+        foreach (var i in islands)
+        {
+            var p = Edge(cam, i.at + Vector3.up * 12f); var c = i.locked ? D.Dim : D.Good; D.Ray(D.W / 2, D.H - 40, p.x, p.y, c.With(0.55f), 1.6f); D.Box(p.x - 5, p.y - 5, 10, 10, 5, c);
+            string far = Mathf.RoundToInt((i.at - Game.Here).magnitude) + " m" + (i.locked ? ", locked" : ""); D.Mid(i.name, p.x + 1, p.y - 21, 15, Color.black.With(0.7f), true); D.Mid(i.name, p.x, p.y - 22, 15, c, true); D.Mid(far, p.x, p.y + 17, 12, D.White.With(0.85f));
         }
     }
     public static void Cross()

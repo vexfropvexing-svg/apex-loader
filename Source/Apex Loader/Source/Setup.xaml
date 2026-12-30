@@ -21,7 +21,7 @@
       <Grid x:Name="PageArea">
         <StackPanel x:Name="Page0">
           <TextBlock Text="Mods for your games" FontSize="28" FontWeight="Bold" Foreground="{StaticResource White}" TextWrapping="Wrap"/>
-          <TextBlock Margin="0,14,0,0" FontSize="15.5" LineHeight="24" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Text="Apex Loader puts mods into Megabonk, Poppy Playtime, Undertale, How to Fish, Teardown and Garry's Mod and starts the game for you. A big mod for each of them is included, and you can add your own."/>
+          <TextBlock Margin="0,14,0,0" FontSize="15.5" LineHeight="24" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Text="Apex Loader puts mods into Megabonk, Poppy Playtime, Undertale, How to Fish, Teardown, Garry's Mod, Valheim, Choo-Choo Charles, Parcel Delivery Simulator and Prison Escape Simulator, and starts the game for you. A big mod for each of them is included, and you can add your own."/>
         </StackPanel>
         <DockPanel x:Name="Page1">
           <TextBlock DockPanel.Dock="Top" Text="License agreement" FontSize="24" FontWeight="Bold" Foreground="{StaticResource White}" Margin="0,0,0,14"/>

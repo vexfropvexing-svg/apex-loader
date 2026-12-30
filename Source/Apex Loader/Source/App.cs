@@ -90,7 +90,7 @@ namespace ApexLoader
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 row.Children.Add(new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(8), Background = Ui.Picture((Steam.Picture(g.SteamId, "library_capsule.jpg") ?? Steam.Picture(g.SteamId, "library_600x900.jpg")), 90) is ImageSource p ? new ImageBrush(p) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Center } : Ui.Brush("PlateHover") });
                 var words = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                words.Children.Add(new TextBlock { Text = g.Title, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ui.Brush("White") });
+                words.Children.Add(new TextBlock { Text = g.Title, ToolTip = g.Title, MaxWidth = 128, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ui.Brush("White") });
                 var there = new TextBlock { Text = g.Folder == null ? "Not found" : "Installed", FontSize = 12.5, Foreground = Ui.Brush("Dim") }; words.Children.Add(there); found.Add(there);
                 row.Children.Add(words);
                 var b = new RadioButton { Content = row, Style = Ui.Style("Page"), GroupName = "games" }; var mine = g;
@@ -162,7 +162,7 @@ namespace ApexLoader
         {
             var targets = game.Targets(); bool there = targets.Count > 0, awake = targets.Any(game.Ready);
             title.Text = game.Title;
-            state.Text = !there ? "Not found on this PC" : awake ? "Mods are in" + (game is Poppy ? $", {targets.Count(game.Ready)} of {targets.Count} chapters" : "") : "No mods in the game right now";
+            state.Text = !there ? "Not found on this PC" : awake ? "Mods are in" + (game.Key == "poppy" ? $", {targets.Count(game.Ready)} of {targets.Count} chapters" : "") : "No mods in the game right now";
             Window.Get<System.Windows.Shapes.Ellipse>("Lamp").Fill = Ui.Brush(!there ? "Bad" : awake ? "Good" : "Dim");
             inject.Visibility = clean.Visibility = there ? Visibility.Visible : Visibility.Collapsed; folder.Visibility = there ? Visibility.Collapsed : Visibility.Visible;
             inject.IsEnabled = clean.IsEnabled = !busy; inject.Content = busy ? "Working..." : "Inject";
