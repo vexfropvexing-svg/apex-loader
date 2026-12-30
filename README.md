@@ -13,12 +13,11 @@ Open the file, accept the license, pick a game and click **Inject**. If the game
 - Undertale
 - How to Fish
 - Teardown (new, not tested in the finished game yet)
+- Garry's Mod, single player only (new, not tested in the finished game yet)
 
 ### Coming next
 
-- Muck
 - Valheim
-- Garry's Mod
 - Geometry Dash
 - Choo-Choo Charles
 - Parcel Delivery Simulator
@@ -29,17 +28,18 @@ The games themselves are not included. You need to have them installed.
 ## Good to know
 
 - Updates show up in the app as a blue leaf. One click puts them in.
+- **Settings** has the game folders and other options, and you can read the license again at any time.
 - **Play without mods** switches every mod off again.
 - Use the mods alone. Do not take them into other people's games or onto leaderboards.
 - Windows may warn you the first time, because the app is not signed with a paid certificate.
 
 ## Source code
 
-The code of the app and of all five mod menus is in [Source](Source):
+The code of the app and of all six mod menus is in [Source](Source):
 
 - **Apex Loader**: the app, the installer and the updater (C#)
 - **Megabonk** and **How to Fish**: BepInEx mods (C#)
-- **Poppy Playtime** and **Teardown**: Lua
+- **Poppy Playtime**, **Teardown** and **Garry's Mod**: Lua
 - **Undertale**: GameMaker code and the script that puts it into the game
 
 It is here so you can see what the app does and learn from it. It is not open source: the [license](License.txt) still counts, so please do not sell it or publish it under another name. Game files, the mod loaders made by other people and the finished art pack are not part of the source.

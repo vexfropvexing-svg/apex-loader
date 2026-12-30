@@ -185,7 +185,7 @@ namespace ApexLoader
             var file = Path.Combine(at, "Apex Loader.lnk"); var type = Type.GetTypeFromProgID("WScript.Shell"); var shell = Activator.CreateInstance(type);
             var link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { file });
             void Set(string name, string value) => link.GetType().InvokeMember(name, BindingFlags.SetProperty, null, link, new object[] { value });
-            Set("TargetPath", exe); Set("WorkingDirectory", Path.GetDirectoryName(exe)); Set("Description", "Mods for Megabonk, Poppy Playtime, Undertale, How to Fish and Teardown");
+            Set("TargetPath", exe); Set("WorkingDirectory", Path.GetDirectoryName(exe)); Set("Description", "Mods for Megabonk, Poppy Playtime, Undertale, How to Fish, Teardown and Garry's Mod");
             link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
             return file;
         }

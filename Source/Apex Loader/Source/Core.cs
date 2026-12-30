@@ -12,7 +12,7 @@ namespace ApexLoader
     /// <summary>Folders of the app itself. A test can point them somewhere else.</summary>
     static class Here
     {
-        public const string Name = "Apex Loader", Version = "1.0.0.1", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
+        public const string Name = "Apex Loader", Version = "1.0.0.2", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
         public static readonly string App = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         public static readonly string Data = Environment.GetEnvironmentVariable("APEXLOADER_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
         public static readonly string TestSteam = Environment.GetEnvironmentVariable("APEXLOADER_STEAM");
@@ -91,7 +91,7 @@ namespace ApexLoader
         public string Key, Title, SteamFolder, Hint, Loader, Kinds;
         public int SteamId;
 
-        public static readonly Game[] All = { new Megabonk(), new Poppy(), new Undertale(), new HowToFish(), new Teardown() };
+        public static readonly Game[] All = { new Megabonk(), new Poppy(), new Undertale(), new HowToFish(), new Teardown(), new GarrysMod() };
 
         public string Folder
         {
@@ -247,7 +247,7 @@ namespace ApexLoader
             var list = Path.Combine(t.Root, Receipt); if (!File.Exists(list)) return 0;
             int n = 0; var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // A mod that was switched off moved to another folder
-            foreach (var rel in File.ReadAllLines(list).SelectMany(r => new[] { r, r.StartsWith(@"BepInEx\") ? @"BepInEx\apex-off" + r.Substring(7) : r.StartsWith(@"mods\") ? "mods-off" + r.Substring(4) : r }).Distinct())
+            foreach (var rel in File.ReadAllLines(list).SelectMany(r => new[] { r, r.StartsWith(@"BepInEx\") ? @"BepInEx\apex-off" + r.Substring(7) : r.StartsWith(@"mods\") ? "mods-off" + r.Substring(4) : r.StartsWith(@"addons\") ? "apex-off" + r.Substring(6) : r }).Distinct())
             {
                 if (!Safe.Inside(t.Root, rel)) continue;
                 foreach (var f in new[] { Path.Combine(t.Root, rel), Path.Combine(t.Root, rel) + ".off" }) if (File.Exists(f)) { File.Delete(f); n++; }

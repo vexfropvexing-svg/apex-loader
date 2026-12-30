@@ -62,11 +62,11 @@
 
   <Style x:Key="Page" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Margin" Value="0,0,0,6"/>
+    <Setter Property="Margin" Value="0,0,0,3"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="RadioButton">
-        <Border x:Name="b" Background="Transparent" CornerRadius="12" Padding="10"><ContentPresenter/></Border>
+        <Border x:Name="b" Background="Transparent" CornerRadius="11" Padding="10,7"><ContentPresenter/></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#132033"/></Trigger>
           <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#1A2F44"/></Trigger>

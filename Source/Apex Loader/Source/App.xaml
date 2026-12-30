@@ -26,16 +26,19 @@
           </Button>
           <StackPanel Orientation="Horizontal">
             <Button x:Name="FeedbackButton" Style="{StaticResource Quiet}" Content="Feedback" Foreground="{StaticResource White}"/>
+            <Button x:Name="SettingsButton" Style="{StaticResource Quiet}" Content="Settings" Foreground="{StaticResource White}"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="LicenseButton" Style="{StaticResource Quiet}" Content="License"/>
             <Button x:Name="AdminButton" Style="{StaticResource Quiet}" Content="Admin" Foreground="{StaticResource Accent}" Visibility="Collapsed"/>
           </StackPanel>
-          <Button x:Name="LogButton" Style="{StaticResource Quiet}" Content="Open the log" HorizontalAlignment="Left"/>
           <TextBlock x:Name="MarkText" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="12,8,0,0"/>
           <TextBlock x:Name="VersionText" FontSize="12.5" Foreground="{StaticResource Dim}" Margin="12,3,0,0"/>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,12"><StackPanel>
           <StackPanel x:Name="Pages"/>
           <TextBlock Text="Coming next" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Soft}" Margin="12,12,0,3"/>
-          <TextBlock Text="Muck, Valheim, Garry's Mod, Geometry Dash, Choo-Choo Charles, Parcel Delivery Simulator, Prison Escape Simulator" FontSize="12.5" LineHeight="18" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="12,0,6,0"/>
+          <TextBlock Text="Valheim, Geometry Dash, Choo-Choo Charles, Parcel Delivery Simulator, Prison Escape Simulator" FontSize="12.5" LineHeight="18" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="12,0,6,0"/>
         </StackPanel></ScrollViewer>
       </DockPanel>
     </Border>

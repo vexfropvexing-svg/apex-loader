@@ -62,7 +62,7 @@ namespace ApexLoader
         readonly TextBlock title, state, note;
         readonly StackPanel pages, list;
         readonly WrapPanel chapters;
-        readonly Button inject, clean, folder;
+        readonly Button inject, clean, folder; readonly List<TextBlock> found = new List<TextBlock>();
 
         public MainWindow()
         {
@@ -73,23 +73,25 @@ namespace ApexLoader
             Window.Get<TextBlock>("VersionText").Text = "Version " + Here.Shown; Window.Get<TextBlock>("MarkText").Text = Here.Mark; Window.Get<TextBlock>("MarkText").ToolTip = Here.Rights;
             Window.Get<Button>("CloseButton").Click += (s, e) => Window.Close();
             Window.Get<Button>("SmallButton").Click += (s, e) => Window.WindowState = WindowState.Minimized;
-            Window.Get<Button>("LogButton").Click += (s, e) => { var log = Path.Combine(Here.Data, "log.txt"); if (File.Exists(log)) Process.Start(new ProcessStartInfo(log) { UseShellExecute = true }); else Say("Nothing has happened yet"); };
+            Window.Get<Button>("LicenseButton").Click += (s, e) => Options.License(Window).ShowDialog();
+            Window.Get<Button>("SettingsButton").Click += (s, e) => { Options.Make(Window, Deeds()).ShowDialog(); Again(); };
             Window.Get<Button>("AddButton").Click += (s, e) => Browse();
             inject.Click += (s, e) => Start("--inject");
             clean.Click += (s, e) => Start("--plain");
-            folder.Click += (s, e) => PickFolder();
+            folder.Click += (s, e) => PickFolder(game);
             Window.DragOver += (s, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) && game.Folder != null ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
             Window.Drop += (s, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] files) Add(files); };
             // Somebody may have changed the game's folder meanwhile
             Window.Activated += (s, e) => { if (game != null && !busy) Fill(false); };
 
+            Ui.Still = !Options.Is(Options.Motion, true);
             foreach (var g in Game.All)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(9), Background = Ui.Picture((Steam.Picture(g.SteamId, "library_capsule.jpg") ?? Steam.Picture(g.SteamId, "library_600x900.jpg")), 90) is ImageSource p ? new ImageBrush(p) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Center } : Ui.Brush("PlateHover") });
+                row.Children.Add(new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(8), Background = Ui.Picture((Steam.Picture(g.SteamId, "library_capsule.jpg") ?? Steam.Picture(g.SteamId, "library_600x900.jpg")), 90) is ImageSource p ? new ImageBrush(p) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Center } : Ui.Brush("PlateHover") });
                 var words = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 words.Children.Add(new TextBlock { Text = g.Title, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ui.Brush("White") });
-                words.Children.Add(new TextBlock { Text = g.Folder == null ? "Not found" : "Installed", FontSize = 12.5, Foreground = Ui.Brush("Dim") });
+                var there = new TextBlock { Text = g.Folder == null ? "Not found" : "Installed", FontSize = 12.5, Foreground = Ui.Brush("Dim") }; words.Children.Add(there); found.Add(there);
                 row.Children.Add(words);
                 var b = new RadioButton { Content = row, Style = Ui.Style("Page"), GroupName = "games" }; var mine = g;
                 b.Checked += (s, e) => { game = mine; Settings.Set("last", mine.Key); Fill(true); };
@@ -100,8 +102,21 @@ namespace ApexLoader
             Window.Get<Button>("FeedbackButton").Click += (s, e) => Feedback.Make(Window, Browser).ShowDialog();
             Window.Get<Button>("AdminButton").Click += (s, e) => Admin.Make(Window, entries, Count).ShowDialog();
             Window.Loaded += async (s, e) => { if (await Task.Run(() => Admin.IsHere())) Owner(); };
-            Window.Loaded += async (s, e) => { var u = await Task.Run(() => { Update.Tidy(); return Update.Look(); }); if (u != null) Offer(u); };
+            Window.Loaded += async (s, e) => { var u = await Task.Run(() => { Update.Tidy(); return Options.Is(Options.Updates, true) ? Update.Look() : null; }); if (u != null) Offer(u); };
         }
+
+        // ---------- Settings ----------
+
+        /// <summary>A folder may have been chosen meanwhile.</summary>
+        void Again() { for (int i = 0; i < Game.All.Length; i++) found[i].Text = Game.All[i].Folder == null ? "Not found" : "Installed"; Fill(false); }
+
+        public Options.Deeds Deeds() => new Options.Deeds
+        {
+            Pick = PickFolder, Changed = () => Ui.Still = !Options.Is(Options.Motion, true),
+            Log = () => { var log = Path.Combine(Here.Data, "log.txt"); if (File.Exists(log)) Process.Start(new ProcessStartInfo(log) { UseShellExecute = true }); else Say("Nothing has happened yet"); },
+            Remove = () => { if (busy) { Say("Wait until the game has started"); return; } if (Removal.Ask(Window)) Window.Close(); },
+            Look = async () => { if (fetching) return "An update is on its way"; var u = await Task.Run(() => Update.Look()); if (u == null) return "Nothing newer was found"; Offer(u); return "A newer one is here. Click the blue leaf"; }
+        };
 
         // ---------- Feedback ----------
 
@@ -199,16 +214,16 @@ namespace ApexLoader
             if (!game.CanWrite()) info.Verb = "runas";
             Process p; try { p = Process.Start(info); } catch (Win32Exception) { Say("Windows did not allow it"); return; }
             busy = true; Fill(false);
-            p.EnableRaisingEvents = true; p.Exited += (s, e) => Window.Dispatcher.BeginInvoke(new Action(() => { busy = false; Fill(false); }));
+            p.EnableRaisingEvents = true; p.Exited += (s, e) => Window.Dispatcher.BeginInvoke(new Action(() => { busy = false; int code = 1; try { code = p.ExitCode; } catch (InvalidOperationException) { } if (code == 0 && !fetching && Options.Is(Options.Leave, false)) Window.Close(); else Fill(false); }));
         }
 
-        void PickFolder()
+        void PickFolder(Game game)
         {
             using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Choose the folder of " + game.Title })
             {
                 if (d.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
                 if (!game.IsGame(d.SelectedPath)) { Say(game.Title + " is not in that folder"); return; }
-                Settings.Set(game.Key + ".folder", d.SelectedPath); Fill(true);
+                Settings.Set(game.Key + ".folder", d.SelectedPath); Again();
             }
         }
 

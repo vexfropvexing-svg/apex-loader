@@ -35,9 +35,13 @@ namespace ApexLoader
         public static Brush Brush(string name) => (Brush)Application.Current.FindResource(name);
         public static Style Style(string name) => (Style)Application.Current.FindResource(name);
 
+        /// <summary>Whether somebody switched the movement off.</summary>
+        public static bool Still;
+
         /// <summary>Comes up a little and fades in.</summary>
         public static void Rise(FrameworkElement e, double from, double delay = 0)
         {
+            if (Still) { e.BeginAnimation(UIElement.OpacityProperty, null); e.Opacity = 1; e.RenderTransform = null; return; }
             var move = new TranslateTransform(0, from); e.RenderTransform = move; e.Opacity = 0;
             var start = TimeSpan.FromSeconds(delay); var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             e.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.22)) { BeginTime = start });
