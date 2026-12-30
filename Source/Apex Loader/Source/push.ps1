@@ -1,4 +1,4 @@
-param([string]$Notes,[switch]$PageOnly)
+param([string]$Notes,[switch]$PageOnly,[switch]$AppOnly)
 if(-not $Notes -and -not $PageOnly){ throw 'say what is new with -Notes, or use -PageOnly for the page and the source alone' }
 # Puts the signed build online: the page's own files, then one release with both files. Run build.ps1 and publish.ps1 first.
 $ErrorActionPreference='Stop'; $top=Split-Path $PSScriptRoot; $gh='C:\Program Files\GitHub CLI\gh.exe'; $repo='vexfropvexing-svg/apex-loader'; $enc=New-Object Text.UTF8Encoding $false
@@ -9,6 +9,7 @@ if((Get-FileHash "$rel\Apex-Loader-Setup.exe").Hash -ne $v[2]){ throw 'the note 
 $tag='v'+(($v[0] -split '\.')[0..2] -join '.'); $there=@(Invoke-Hub release list --repo $repo --json tagName --jq '.[].tagName') -contains $tag
 if($there -and -not $PageOnly){ $now=(& curl.exe -sSfL "https://github.com/$repo/releases/download/$tag/update.txt")[0]; if([version]$v[0] -le [version]$now){ throw "$now is already online, raise the build number first" } }
 
+if(-not $AppOnly){
 # The source, copied fresh each time. Only these folders and kinds of files go out: no games, no saves, no key
 $all=Split-Path $top; $out="$top\GitHub\Source"; if(Test-Path $out){ Remove-Item $out -Recurse -Force }
 $parts=@('Apex Loader\Source','Apex Loader\Source'),@('Megabonk Mod\Source','Megabonk\Source'),@('Megabonk Mod\Art','Megabonk\Art'),@('Apex Loader\Packages\poppy\mods\ApexPoppyPlaytime\mod','Poppy Playtime'),@('Apex Undertale\Source','Undertale\Source'),@('Apex How to Fish\Source','How to Fish\Source'),@('Apex How to Fish\Test','How to Fish\Test'),@('Apex Teardown\Source','Teardown\Source'),@('Apex Teardown\Test','Teardown\Test'),@('Apex Unity Games\Source','Unity Games\Source'),@('Apex Choo-Choo Charles\Source','Choo-Choo Charles\Source'),@('Apex Garrys Mod\Source','Garrys Mod\Source'),@('Apex Garrys Mod\Test','Garrys Mod\Test')
@@ -31,6 +32,7 @@ foreach($f in Get-ChildItem "$top\GitHub" -Recurse -File -Force){
 $tree=(Send-Hub 'trees' @{tree=$list}).sha
 if($tree -ne $base){ $c=(Send-Hub 'commits' @{message=$(if($PageOnly){'Source and page'}else{"Apex Loader $($v[0])"});tree=$tree;parents=@($last);author=$who;committer=$who}).sha; Send-Hub 'refs/heads/main' @{sha=$c;force=$false} 'PATCH' | Out-Null }
 Remove-Item $temp; "page: $($list.Count) files, $sent new or changed"; if($PageOnly){ return }
+}
 foreach($l in @('bug','d73a4a','Something does not work'),@('game suggestion','36a6ff','A game to add'),@('feedback','7fdcff','What people think'),@('planned','5ff0b0','Will be done')){ Invoke-Hub label create $l[0] --repo $repo --color $l[1] --description $l[2] --force | Out-Null }
 
 $p=[version]$v[0]; $short=if($p.Build -gt 0){ $p.ToString(3) }else{ $p.ToString(2) }; $text=[IO.Path]::GetTempFileName(); [IO.File]::WriteAllText($text,$Notes,$enc)
@@ -39,7 +41,9 @@ else { Invoke-Hub release create $tag "$rel\Apex-Loader-Setup.exe" "$rel\update.
 Remove-Item $text
 
 # What everybody gets now
-$got="$env:TEMP\apex-loader-check"; New-Item -ItemType Directory -Force $got | Out-Null
+$got="$env:TEMP\apex-loader-check"; New-Item -ItemType Directory -Force $got | Out-Null; $until=(Get-Date).AddMinutes(4)
+# GitHub hands out the old files for a while after a change
+while($true){
 foreach($n in 'update.txt','Apex-Loader-Setup.exe'){ & curl.exe -sSfL --retry 3 -o "$got\$n" "https://github.com/$repo/releases/latest/download/$n"; if($LASTEXITCODE){ throw "$n cannot be downloaded" } }
-if((Get-FileHash "$got\Apex-Loader-Setup.exe").Hash -ne $v[2] -or (Get-FileHash "$got\update.txt").Hash -ne (Get-FileHash "$rel\update.txt").Hash){ throw 'what comes down is not what went up' }
+if((Get-FileHash "$got\Apex-Loader-Setup.exe").Hash -ne $v[2] -or (Get-FileHash "$got\update.txt").Hash -ne (Get-FileHash "$rel\update.txt").Hash){ if((Get-Date) -gt $until){ throw 'It is on GitHub, but the download still gives the old file. Look again in a few minutes.' }; Start-Sleep 10 } else { break } }
 "$tag is online, and the download is exactly the signed file"

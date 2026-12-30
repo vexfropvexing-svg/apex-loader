@@ -164,14 +164,14 @@ namespace ApexLoader
         /// <summary>What nobody has looked at yet.</summary>
         public static int Fresh(List<Entry> all) => all.Count(x => !x.Done && !x.Planned);
 
-        public static Window Make(Window owner, List<Entry> first, Action<List<Entry>> seen)
+        public static Window Make(Window owner, List<Entry> first, Action<List<Entry>> seen, Action<Window> push = null)
         {
             var entries = first; Section section = null; string state = "New"; bool busy = false;
             var all = new DockPanel(); var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); all.Children.Add(top);
             var kinds = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) }; var states = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) }; top.Children.Add(kinds); top.Children.Add(states);
             var list = new StackPanel { Margin = new Thickness(0, 0, 8, 0) }; all.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
             var w = Sheet.Make(owner, "Admin", 860, 680, all, out var foot);
-            var note = Sheet.Words("", 13.5, "Soft"); note.VerticalAlignment = VerticalAlignment.Center; note.Margin = new Thickness(0, 0, 16, 0); var again = new Button { Style = Ui.Style("Button"), Content = "Refresh" }; foot.Children.Add(note); foot.Children.Add(again);
+            var note = Sheet.Words("", 13.5, "Soft"); note.VerticalAlignment = VerticalAlignment.Center; note.Margin = new Thickness(0, 0, 16, 0); var again = new Button { Style = Ui.Style("Button"), Content = "Refresh" }; foot.Children.Add(note); foot.Children.Add(again); if (push != null) { var send = new Button { Style = Ui.Style("Main"), Content = "Push an update", Margin = new Thickness(10, 0, 0, 0) }; send.Click += (s, e) => push(w); foot.Children.Add(send); }
 
             async void Do(Action what)
             {

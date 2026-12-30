@@ -28,7 +28,7 @@ function Build($out,$files,$res){
 }
 $look=@(@("$src\Style.xaml",'Style.xaml'),@("$src\Icon.ico",'Icon.ico'))
 $pay="$work\payload"; New-Item -ItemType Directory -Force $pay | Out-Null
-Build "$pay\Apex Loader.exe" @('Core.cs','Patch.cs','Undertale.cs','Teardown.cs','Update.cs','Feedback.cs','Options.cs','Injector.cs','Ui.cs','App.cs','Test.cs') ($look+@(,@("$src\App.xaml",'App.xaml'))+@(,@("$src\License.txt",'License.txt')))
+Build "$pay\Apex Loader.exe" @('Core.cs','Patch.cs','Undertale.cs','Teardown.cs','Update.cs','Feedback.cs','Push.cs','Options.cs','Injector.cs','Ui.cs','App.cs','Test.cs') ($look+@(,@("$src\App.xaml",'App.xaml'))+@(,@("$src\License.txt",'License.txt')))
 "app $((Get-Item "$pay\Apex Loader.exe").Length)"
 
 # What goes into the games

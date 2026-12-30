@@ -100,7 +100,7 @@ namespace ApexLoader
             Show(Game.All.FirstOrDefault(g => g.Key == Settings.Get("last")) ?? Game.All[0]);
             Window.Get<Button>("UpdateButton").Click += (s, e) => Fetch();
             Window.Get<Button>("FeedbackButton").Click += (s, e) => Feedback.Make(Window, Browser).ShowDialog();
-            Window.Get<Button>("AdminButton").Click += (s, e) => Admin.Make(Window, entries, Count).ShowDialog();
+            Window.Get<Button>("AdminButton").Click += (s, e) => Admin.Make(Window, entries, Count, Send).ShowDialog();
             Window.Loaded += async (s, e) => { if (await Task.Run(() => Admin.IsHere())) Owner(); };
             Window.Loaded += async (s, e) => { var u = await Task.Run(() => { Update.Tidy(); return Options.Is(Options.Updates, true) ? Update.Look() : null; }); if (u != null) Offer(u); };
         }
@@ -129,6 +129,15 @@ namespace ApexLoader
             Window.Get<Button>("AdminButton").Visibility = Visibility.Visible;
             try { Count(await Task.Run(() => Admin.Read())); } catch (Exception e) when (e is Trouble || e is Win32Exception || e is IOException || e is ArgumentException || e is InvalidOperationException) { Here.Log("admin: " + e.Message); }
         }
+
+        /// <summary>The owner sends a new version out, and this app takes it like everybody else's.</summary>
+        void Send(Window over)
+        {
+            bool now = false; Window w = null;
+            w = Push.Make(over, (x, full) => Dialog.Ask(x, full ? "Push a full app update?" : "Push this update?", "It goes public right away, and everyone who has Apex Loader gets it.", "Push", out _), full => { now = full; if (full) w.Close(); else Renew(false); });
+            w.ShowDialog(); if (now) { over.Close(); Renew(true); }
+        }
+        async void Renew(bool now) { if (fetching) return; var u = await Task.Run(() => Update.Look()); if (u == null) return; Offer(u); if (now) Fetch(); }
 
         // ---------- Updates ----------
 
