@@ -12,7 +12,7 @@ namespace ApexLoader
     /// <summary>Folders of the app itself. A test can point them somewhere else.</summary>
     static class Here
     {
-        public const string Name = "Apex Loader", Version = "1.0.0.5", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
+        public const string Name = "Apex Loader", Version = "1.0.0.6", Shown = "1.0", Maker = "Apex Studios", Mark = "Made by " + Maker, Rights = "Copyright (c) 2026 " + Maker + ". Free, not for sale.";
         public static readonly string App = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         public static readonly string Data = Environment.GetEnvironmentVariable("APEXLOADER_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
         public static readonly string TestSteam = Environment.GetEnvironmentVariable("APEXLOADER_STEAM");
@@ -157,7 +157,7 @@ namespace ApexLoader
                 foreach (var d in Directory.GetDirectories(at))
                 {
                     var id = Path.GetFileName(d); if (list.Any(m => Same(m.Id, id))) continue;
-                    var words = File.Exists(d + ".txt") ? File.ReadAllLines(d + ".txt") : new string[0];
+                    var words = new[] { d + "." + Key + ".txt", d + ".txt" }.Where(File.Exists).Select(p => File.ReadAllLines(p)).FirstOrDefault() ?? new string[0];
                     list.Add(new Mod { Id = id, Title = words.Length > 0 ? words[0] : Spaced(id), About = words.Length > 1 ? words[1] : "Added by you", Source = d, Ours = ours });
                 }
             }
@@ -401,7 +401,7 @@ namespace ApexLoader
         protected override string Heart { get { var p = Program(Folder); return p != null && Cpp(Path.GetDirectoryName(p)) ? @"BepInEx\core\BepInEx.Unity.IL2CPP.dll" : @"BepInEx\core\BepInEx.Preloader.dll"; } }
         protected override string Package => Path.Combine(Here.App, "Packages", "unity");
         protected override string LoaderFiles(Target t) => Path.Combine(Here.App, "Packages", Cpp(t.Root) ? "megabonk" : "howtofish", "loader");
-        protected override string From(Target t, Mod m, string kind) { var other = Path.Combine(m.Source, kind + "-il2cpp"); return Cpp(t.Root) && Directory.Exists(other) ? other : base.From(t, m, kind); }
+        protected override string From(Target t, Mod m, string kind) { var own = Path.Combine(m.Source, kind + "-" + Key); if (Cpp(t.Root) && Directory.Exists(own)) return own; var other = Path.Combine(m.Source, kind + "-il2cpp"); return Cpp(t.Root) && Directory.Exists(other) ? other : base.From(t, m, kind); }
     }
 
     /// <summary>A Unity game, its mods run on BepInEx.</summary>

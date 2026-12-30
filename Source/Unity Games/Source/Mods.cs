@@ -29,7 +29,7 @@ namespace ApexUnity
             Fly = S("Fly", "WASD, Space up, Ctrl down, Shift fast"); FlySpeed = V("Fly speed", "How fast you fly", 3, 80, 1, 12, ""); Ghost = S("Fly through walls", "Works while you fly"); Boost = V("Extra speed", "Pushes you while you walk", 0, 30, 1, 0, ""); Float = S("Rise with Space", "Hold Space to go up");
             At(Page.Player, "Places");
             B("Teleport where you look", "To the ground or wall you look at", Aim); B("Remember this spot", "Keeps where you stand", () => { spot = Need().position; Menu.Say("Spot remembered", D.Good); }); B("Back to the spot", "Goes to the remembered place", () => { if (spot is Vector3 p) Go(p); else Menu.Say("No spot remembered yet", D.Gold); });
-            if (Valheim.Is) Valheim.Build();
+            Own.Build?.Invoke();
             At(Page.World, "Time and weight");
             Speed = V("Game speed", "Slow motion or fast", 0.1f, 5, 0.1f, 1, "x"); Gravity = V("Gravity", "0.1 is like the moon", 0.1f, 3, 0.1f, 1, "x"); if (!Valheim.Is) Still = S("Freeze everybody", "Characters that walk by themselves stop");
             At(Page.World, "Light and view");
@@ -43,12 +43,12 @@ namespace ApexUnity
         /// <summary>The object that is you: what Valheim says, what is tagged as the player, or what carries the camera.</summary>
         public static Transform Body()
         {
-            if (body != null) return body; if (Time.unscaledTime < looked) return null; looked = Time.unscaledTime + 1; flying = ghost = false; cc = null; rig = null; Transform t = Valheim.Is ? Valheim.Me() : null;
-            if (t == null && !Valheim.Is) { GameObject g = null; try { g = GameObject.FindGameObjectWithTag("Player"); } catch (Exception) { } if (g != null) t = g.transform; else { var c = Camera.main; if (c != null) { var h = c.GetComponentInParent<CharacterController>(); if (h != null) t = h.transform; else { var r = c.GetComponentInParent<Rigidbody>(); if (r != null) t = r.transform; } } } }
+            if (body != null) return body; if (Time.unscaledTime < looked) return null; looked = Time.unscaledTime + 1; flying = ghost = false; cc = null; rig = null; Transform t = Own.Me?.Invoke();
+            if (t == null && Own.Me == null) { GameObject g = null; try { g = GameObject.FindGameObjectWithTag("Player"); } catch (Exception) { } if (g != null) t = g.transform; else { var c = Camera.main; if (c != null) { var h = c.GetComponentInParent<CharacterController>(); if (h != null) t = h.transform; else { var r = c.GetComponentInParent<Rigidbody>(); if (r != null) t = r.transform; } } } }
             if (t == null) return null; cc = t.GetComponent<CharacterController>(); if (cc == null) cc = t.GetComponentInChildren<CharacterController>(); if (cc != null) t = cc.transform; rig = t.GetComponent<Rigidbody>(); return body = t;
         }
         static Transform Need() => Body() ?? throw new InvalidOperationException("no player here");
-        static void Go(Vector3 p) { var t = Need(); if (Valheim.Is) { Valheim.Go(p); return; } bool on = cc != null && cc.enabled; if (on) cc.enabled = false; t.position = p; if (rig != null) rig.position = p; if (on) cc.enabled = true; }
+        static void Go(Vector3 p) { var t = Need(); if (Own.Go != null) { Own.Go(p); return; } bool on = cc != null && cc.enabled; if (on) cc.enabled = false; t.position = p; if (rig != null) rig.position = p; if (on) cc.enabled = true; }
         static void Aim()
         {
             var c = Camera.main.transform; var me = Need(); float best = 1000; bool any = false; foreach (var h in Physics.RaycastAll(c.position, c.forward, 1000)) if (h.distance < best && h.distance > 0.3f && !h.collider.isTrigger && !h.collider.transform.IsChildOf(me)) { best = h.distance; any = true; }
@@ -105,20 +105,20 @@ namespace ApexUnity
     /// <summary>Names and lines over what is around you.</summary>
     static class Finder
     {
-        static readonly List<KeyValuePair<Transform, string>> found = new List<KeyValuePair<Transform, string>>(); static readonly List<bool> alive = new List<bool>(); static float next;
+        static readonly List<KeyValuePair<Transform, string>> found = new List<KeyValuePair<Transform, string>>(); static readonly List<Color> tint = new List<Color>(); static readonly List<bool> alive = new List<bool>(); static float next;
         static string Clean(string n) { int i = n.IndexOf('('); if (i > 0) n = n.Substring(0, i); return D.Cut(n.Replace('_', ' ').Trim(), 26); }
         [MethodImpl(MethodImplOptions.NoInlining)] static void People() { foreach (var a in UnityEngine.Object.FindObjectsOfType<UnityEngine.AI.NavMeshAgent>()) { found.Add(new KeyValuePair<Transform, string>(a.transform, Clean(a.name))); alive.Add(true); } }
         public static void Draw()
         {
-            if (Menu.Open || !Mods.People.On && !Mods.Things.On || !Mods.Allowed) return; var cam = Camera.main; if (cam == null) return; var me = Mods.Body();
+            if (Menu.Open || !Mods.People.On && !Mods.Things.On && Own.Finds == null || !Mods.Allowed) return; var cam = Camera.main; if (cam == null) return; var me = Mods.Body();
             if (Time.unscaledTime > next)
             {
-                next = Time.unscaledTime + 0.7f; found.Clear(); alive.Clear(); if (Mods.People.On) { if (Valheim.Is) foreach (var c in Valheim.Others()) { found.Add(new KeyValuePair<Transform, string>(c, Clean(c.name))); alive.Add(true); } else Core.Safe("characters", People); }
+                next = Time.unscaledTime + 0.7f; found.Clear(); alive.Clear(); tint.Clear(); if (Own.Finds != null) foreach (var f in Own.Finds()) { found.Add(new KeyValuePair<Transform, string>(f.At, f.Name)); alive.Add(false); tint.Add(f.Color); } if (Mods.People.On) { if (Valheim.Is) foreach (var c in Valheim.Others()) { found.Add(new KeyValuePair<Transform, string>(c, Clean(c.name))); alive.Add(true); } else Core.Safe("characters", People); }
                 if (Mods.Things.On) { var at = cam.transform.position; float far = Mods.Far.Value * Mods.Far.Value; foreach (var r in UnityEngine.Object.FindObjectsOfType<Rigidbody>()) { if (r.isKinematic || (r.transform.position - at).sqrMagnitude > far || me != null && r.transform.IsChildOf(me)) continue; found.Add(new KeyValuePair<Transform, string>(r.transform, Clean(r.name))); alive.Add(false); if (found.Count > 150) break; } }
             }
             for (int i = 0; i < found.Count; i++)
             {
-                var t = found[i].Key; if (t == null) continue; float d = (t.position - cam.transform.position).magnitude; if (d > Mods.Far.Value) continue; var p = cam.WorldToScreenPoint(t.position + Vector3.up * (alive[i] ? 1.2f : 0.2f)); if (p.z < 0.3f) continue; float x = p.x / Screen.width * D.W, y = D.H - p.y / Screen.height * D.H; if (x < -50 || x > D.W + 50 || y < -50 || y > D.H + 50) continue; var c = alive[i] ? D.Bad : D.Good; float a = Mathf.Lerp(1, 0.4f, d / Mods.Far.Value);
+                var t = found[i].Key; if (t == null) continue; float d = (t.position - cam.transform.position).magnitude; if (d > Mods.Far.Value) continue; var p = cam.WorldToScreenPoint(t.position + Vector3.up * (alive[i] ? 1.2f : 0.2f)); if (p.z < 0.3f) continue; float x = p.x / Screen.width * D.W, y = D.H - p.y / Screen.height * D.H; if (x < -50 || x > D.W + 50 || y < -50 || y > D.H + 50) continue; var c = i < tint.Count ? tint[i] : alive[i] ? D.Bad : D.Good; float a = Mathf.Lerp(1, 0.4f, d / Mods.Far.Value);
                 if (Mods.Lines.On) D.Ray(D.W / 2, D.H - 40, x, y, c.With(0.4f * a), 1.2f); D.Mid(found[i].Value, x + 1, y - 13, 13.5f, Color.black.With(0.7f * a), true); D.Mid(found[i].Value, x, y - 14, 13.5f, c.With(a), true); D.Mid(Mathf.RoundToInt(d) + " m", x, y + 3, 12, D.White.With(0.8f * a));
             }
         }

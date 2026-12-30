@@ -38,7 +38,7 @@ namespace ApexUnity
     public class Runner : MonoBehaviour
     {
 #endif
-        void Update() { Core.Safe("keys", Keys.Tick); Core.Safe("menu", Menu.Tick); Core.Safe("mods", Mods.Tick); if (Valheim.Is) Core.Safe("valheim", Valheim.Tick); Core.Safe("values", Values.Tick); }
+        void Update() { Core.Safe("keys", Keys.Tick); Core.Safe("menu", Menu.Tick); Core.Safe("mods", Mods.Tick); if (Own.Tick != null) Core.Safe("game", Own.Tick); Core.Safe("values", Values.Tick); }
         void LateUpdate() { Core.Safe("late", Mods.Late); Core.Safe("mouse", Menu.Mouse); }
         void OnGUI() { Core.Safe("draw", Paint); }
         void Paint() { if (Event.current.type != EventType.Repaint) return; GUI.depth = -1000; D.Fit(); Finder.Draw(); Menu.Draw(); }
@@ -47,6 +47,9 @@ namespace ApexUnity
         int page = -1; float at = 25; readonly string to = Environment.GetEnvironmentVariable("APEX_OUT");
         void FixedUpdate()
         {
+#if PRISON
+            Prison.Test(); return;
+#endif
             if (Time.unscaledTime < at) return; at = Time.unscaledTime + 1.2f; var all = Menu.Pages().ToList(); if (page < 0) Menu.Toggle(true); else if (shot) UnityEngine.ScreenCapture.CaptureScreenshot(Path.Combine(to, "kit_" + all[page] + ".png")); at += 0.3f; if (page >= 0 && shot) { shot = false; return; }
             shot = true; if (++page >= all.Count) { Menu.Toggle(false); Mods.Things.On = Mods.Speed.Value == 1; File.WriteAllText(Path.Combine(to, "log_kit.txt"), "body " + Mods.Body() + ", values " + Values.Found.Count + "\n" + string.Join("\n", Values.Found.Take(25).Select(v => v.Name + " = " + v.Text + "   " + v.Where).ToArray())); Application.Quit(); at = 1e9f; return; }
             Menu.Go(all[page]);
@@ -56,13 +59,34 @@ namespace ApexUnity
         void OnApplicationQuit() { Core.Safe("settings", Store.Save); }
     }
 
+    class Find { public Transform At; public string Name; public Color Color; }
+    /// <summary>What one game brings on its own. Empty in a game that nobody took apart yet.</summary>
+    static class Own
+    {
+        public static bool Tested; public static Action Tick, Build; public static Func<Transform> Me; public static Action<Vector3> Go; public static Func<List<string>> Things; public static Action<string> Spawn; public static Func<IEnumerable<Find>> Finds; public static string[] Kinds; 
+        public static string Kind(string thing)
+        {
+#if PRISON
+            return Prison.Kind(thing);
+#else
+            return "";
+#endif
+        }
+    }
+
     static class Core
     {
         public static Action<object> Info, Error; static readonly HashSet<string> said = new HashSet<string>();
         public static string Game = "This game";
         public static void Start()
         {
-            Game = Process.GetCurrentProcess().ProcessName; Valheim.Find(); if (Valheim.Is) Game = "Valheim"; else { try { if (!string.IsNullOrEmpty(Application.productName)) Game = Application.productName; } catch (Exception) { } }
+            Game = Process.GetCurrentProcess().ProcessName; Valheim.Find(); if (Valheim.Is) { Game = "Valheim"; Own.Me = Valheim.Me; Own.Go = Valheim.Go; Own.Tick = Valheim.Tick; Own.Build = Valheim.Build; Own.Things = () => Valheim.Things; Own.Spawn = Valheim.Spawn; } else { try { if (!string.IsNullOrEmpty(Application.productName)) Game = Application.productName; } catch (Exception) { } }
+#if PRISON
+            Prison.Start();
+#if TEST
+            Prison.NoSteam();
+#endif
+#endif
             Mods.Build(); Store.Load(); Info("Apex for " + Game + " " + Plugin.Version + ", made by Apex Studios: " + Mods.Rows.Count + " rows");
         }
         public static void Safe(string what, Action a) { try { a(); } catch (Exception e) { var m = what + ": " + e.GetType().Name + " " + e.Message; if (said.Add(m)) Error(what + ": " + e); } }
@@ -130,8 +154,8 @@ namespace ApexUnity
         }
     }
 
-    enum Page { Home, Player, Valheim, Spawn, World, Finder, Values, Settings }
-    class Row { public string Name, Hint, Group; public Page Page; public int Key; public Action Do; public virtual void Press() { if (Do != null && !Core.Try(Name, Do)) Menu.Say(Name + " does not work in this game", D.Bad); } public virtual string Keep => ""; public virtual void Load(string v) { } }
+    enum Page { Home, Player, Valheim, Money, Digging, Guards, Prison, Spawn, World, Finder, Values, Settings }
+    class Row { public string Name, Hint, Group; public Page Page; public int Key; public Action Do; public virtual void Press() { if (Do == null) return; string why = null; if (!Core.Try(Name, () => { try { Do(); } catch (InvalidOperationException e) { why = e.Message; } })) Menu.Say(Name + " does not work in this game", D.Bad); else if (why != null) Menu.Say(Name + ": " + why, D.Gold); } public virtual string Keep => ""; public virtual void Load(string v) { } }
     class Switch : Row { public bool On; public override void Press() { On = !On; Menu.Say(Name + (On ? " on" : " off"), On ? D.Good : D.Dim); } public override string Keep => On ? "1" : "0"; public override void Load(string v) { On = v == "1"; } }
     class Slider : Row
     {
@@ -148,7 +172,7 @@ namespace ApexUnity
         static readonly Dictionary<object, float> glide = new Dictionary<object, float>(); static readonly List<KeyValuePair<string, Color>> says = new List<KeyValuePair<string, Color>>(); static readonly List<float> until = new List<float>();
         static float Glide(object k, float v, float speed = 14) { glide.TryGetValue(k, out var x); x = Mathf.Lerp(x, v, 1 - Mathf.Exp(-speed * Time.unscaledDeltaTime)); if (Mathf.Abs(x - v) < 0.002f) x = v; glide[k] = x; return x; }
         public static void Say(string t, Color c) { says.Add(new KeyValuePair<string, Color>(t, c)); until.Add(Time.unscaledTime + 2.5f); if (says.Count > 5) { says.RemoveAt(0); until.RemoveAt(0); } }
-        public static IEnumerable<Page> Pages() { foreach (Page p in new[] { Page.Home, Page.Player, Page.Valheim, Page.Spawn, Page.World, Page.Finder, Page.Values, Page.Settings }) if (Valheim.Is || p != Page.Valheim && p != Page.Spawn) yield return p; }
+        public static IEnumerable<Page> Pages() { foreach (Page p in Enum.GetValues(typeof(Page))) if (p == Page.Home || p == Page.Values || Mods.Rows.Any(r => r.Page == p)) yield return p; }
         static string Title(Page p) => p == Page.Valheim ? "Powers" : p.ToString();
         public static void Toggle(bool on)
         {
@@ -184,7 +208,7 @@ namespace ApexUnity
                 float g = Glide(p, Over(x + 14, py, SideW - 28, 42) ? 1 : 0); 
                 D.Text(Title(p), x + 34 + g * 4, py + 21, 16, p == Now ? D.White : Color.Lerp(D.Soft, D.White, g), p == Now); if (Hit(x + 14, py, SideW - 28, 42) && p != Now) Go(p); py += 46;
             }
-            D.Text("made by Apex Studios", x + 26, y0 + PH - 44, 12, D.Dim); D.Text("Not tested in this game yet", x + 26, y0 + PH - 24, 12, D.Gold);
+            D.Text("made by Apex Studios", x + 26, y0 + PH - 44, 12, D.Dim); D.Text(Own.Tested ? "Right Shift closes the menu" : "Not tested in this game yet", x + 26, y0 + PH - 24, 12, Own.Tested ? D.Dim : D.Gold);
             float cx = x + SideW + 26, cw = PW - SideW - 52, top = y0 + 84, high = PH - 104; D.Text(Title(Now), cx, y0 + 42, 26, D.White, true); if (Typing) D.Right(Search == "" ? "Type to search" : Search + (Mathf.Repeat(Time.unscaledTime, 1) < 0.5f ? "|" : ""), cx + cw, y0 + 42, 16, Search == "" ? D.Dim : D.Accent);
             to = Mathf.Clamp(to - (Over(cx, top, cw, high) ? Wheel() : 0), 0, Mathf.Max(0, most - high)); scroll = Mathf.Lerp(scroll, to, 1 - Mathf.Exp(-16 * Time.unscaledDeltaTime)); D.Clip(cx, top, cw, high); clipT = top; clipB = top + high; D.Fade = e * fresh; float at = top - scroll + (1 - fresh) * 14, from = at;
             try { at = Now == Page.Home ? Home(cx, at, cw) : Now == Page.Values ? Numbers(cx, at, cw) : List(Mods.Rows.Where(r => r.Page == Now), cx, at, cw); if (Now == Page.Spawn) at = Things(cx, at + 10, cw); } finally { D.Unclip(); }
@@ -213,7 +237,8 @@ namespace ApexUnity
         }
         static float Home(float x, float y, float w)
         {
-            D.Fill(x, y, w, 118, 16, D.Plate); D.Text("Not tested in " + D.Cut(Core.Game, 30) + " yet", x + 22, y + 30, 18, D.Gold, true); D.Text("This menu was written without the game. Some things may do nothing, or not fit.", x + 22, y + 58, 14, D.Soft); D.Text("Back up your saves first, play alone, and tell us with Feedback in Apex Loader what does not work.", x + 22, y + 82, 14, D.Soft); y += 136;
+            if (Own.Tested) { D.Fill(x, y, w, 92, 16, D.Plate); D.Text(D.Cut(Core.Game, 40), x + 22, y + 32, 20, D.White, true); D.Text(Mods.Rows.Count + " mods" + (Own.Things != null && Own.Things().Count > 0 ? " and " + Own.Things().Count + " things to spawn." : ". Load a game to see what you can spawn.") + " Your scores are not sent to the leaderboards.", x + 22, y + 62, 14, D.Soft); y += 110; }
+            else { D.Fill(x, y, w, 118, 16, D.Plate); D.Text("Not tested in " + D.Cut(Core.Game, 30) + " yet", x + 22, y + 30, 18, D.Gold, true); D.Text("This menu was written without the game. Some things may do nothing, or not fit.", x + 22, y + 58, 14, D.Soft); D.Text("Back up your saves first, play alone, and tell us with Feedback in Apex Loader what does not work.", x + 22, y + 82, 14, D.Soft); y += 136; }
             D.Text("Right Shift or Insert opens the menu. A right click on a plate gives it a key. Page Up and Page Down scroll.", x + 2, y, 13, D.Dim); y += 28; var on = Mods.Rows.Where(r => r is Switch s && s.On).ToList(); D.Text(on.Count == 0 ? "Nothing is on" : "On right now", x + 2, y, 14.5f, D.Accent, true); y += 24; float cw = (w - Gap) / 2; for (int i = 0; i < on.Count; i++) One(on[i], x + i % 2 * (cw + Gap), y + i / 2 * (RowH + Gap), cw); return y + (on.Count + 1) / 2 * (RowH + Gap);
         }
         static float Numbers(float x, float y, float w)
@@ -231,10 +256,12 @@ namespace ApexUnity
             return y;
         }
         static bool Button(string t, float x, float y, float w) { D.Fill(x, y, w, 32, 9, Over(x, y, w, 32) ? D.Line : D.Lift); D.Mid(t, x + w / 2, y + 16, 13, D.White, true); return Hit(x, y, w, 32); }
+        static string kind = "";
         static float Things(float x, float y, float w)
         {
-            var l = Valheim.Things.Where(t => Search == "" || t.ToLowerInvariant().Contains(Search)).Take(240).ToList(); if (l.Count == 0) { D.Text(Valheim.Things.Count == 0 ? "Load a world first" : "Nothing with that name", x + 2, y + 10, 15, D.Gold); return y + 40; } float cw = (w - Gap * 2) / 3;
-            for (int i = 0; i < l.Count; i++) { float px = x + i % 3 * (cw + Gap), py = y + i / 3 * 46; if (py > clipB || py + 40 < clipT) continue; D.Fill(px, py, cw, 40, 11, Color.Lerp(D.Plate, D.Lift, Over(px, py, cw, 40) ? 1 : 0)); D.Text(D.Cut(l[i], 28), px + 14, py + 20, 13.5f, D.White); var n = l[i]; if (Hit(px, py, cw, 40)) { if (!Core.Try("spawn " + n, () => Valheim.Spawn(n))) Say(n + " could not be spawned", D.Bad); } }
+            var all = Own.Things(); if (Own.Kinds != null && all.Count > 0) { float kx = x, kw = (w - 6 * Own.Kinds.Length) / (Own.Kinds.Length + 1); for (int i = -1; i < Own.Kinds.Length; i++) { var k = i < 0 ? "" : Own.Kinds[i]; bool on = kind == k; D.Fill(kx, y, kw, 36, 10, on ? D.Accent : Over(kx, y, kw, 36) ? D.Lift : D.Plate); D.Mid(i < 0 ? "All" : k, kx + kw / 2, y + 18, 13, on ? D.Back : D.White, true); if (Hit(kx, y, kw, 36)) kind = k; kx += kw + 6; } y += 48; }
+            var l = all.Where(t => (Search == "" || t.ToLowerInvariant().Contains(Search)) && (kind == "" || Own.Kind(t) == kind)).Take(600).ToList(); if (l.Count == 0) { D.Text(all.Count == 0 ? "Load a game first" : "Nothing with that name", x + 2, y + 10, 15, D.Gold); return y + 40; } float cw = (w - Gap * 2) / 3;
+            for (int i = 0; i < l.Count; i++) { float px = x + i % 3 * (cw + Gap), py = y + i / 3 * 46; if (py > clipB || py + 40 < clipT) continue; D.Fill(px, py, cw, 40, 11, Color.Lerp(D.Plate, D.Lift, Over(px, py, cw, 40) ? 1 : 0)); D.Text(D.Cut(l[i], 28), px + 14, py + 20, 13.5f, D.White); var n = l[i]; if (Hit(px, py, cw, 40)) { if (!Core.Try("spawn " + n, () => Own.Spawn(n))) Say(n + " could not be spawned", D.Bad); } }
             return y + (l.Count + 2) / 3 * 46;
         }
     }

@@ -17,9 +17,9 @@ Open the file, accept the license, pick a game and click **Inject**. If the game
 - Valheim, your own world only (new, **not tested**)
 - Choo-Choo Charles (new, **not tested**)
 - Parcel Delivery Simulator (new, **not tested**)
-- Prison Escape Simulator: Dig Out (new, **not tested**)
+- Prison Escape Simulator: Dig Out, with over 100 mods and 300 things to spawn
 
-**Not tested** means just that: these four menus were written without having the games, and nobody has started them in the real game yet. They may do nothing, or only work in part. Back up your saves before you try one, and use **Feedback** to tell us what happens.
+**Not tested** means just that: these three menus were written without having the games, and nobody has started them in the real game yet. They may do nothing, or only work in part. Back up your saves before you try one, and use **Feedback** to tell us what happens.
 
 ### Coming next
 
@@ -42,7 +42,7 @@ The code of the app and of all the mod menus is in [Source](Source):
 - **Apex Loader**: the app, the installer and the updater (C#)
 - **Megabonk** and **How to Fish**: BepInEx mods (C#)
 - **Poppy Playtime**, **Teardown** and **Garry's Mod**: Lua
-- **Unity Games**: one menu for Valheim, Parcel Delivery Simulator and Prison Escape Simulator (C#)
+- **Unity Games**: one menu for Valheim, Parcel Delivery Simulator and Prison Escape Simulator, which has much more of its own (C#)
 - **Choo-Choo Charles**: the script that makes its menu out of the Poppy Playtime one
 - **Undertale**: GameMaker code and the script that puts it into the game
 
