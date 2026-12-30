@@ -12,7 +12,7 @@ namespace ApexFish;
 [BepInPlugin("apexstudios.howtofish", "Apex How to Fish", Version)]
 public class Plugin : BaseUnityPlugin
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.0";
     internal static Plugin Me; internal static ManualLogSource Log;
     static bool backed; static string lastError; Harmony harmony;
 
@@ -21,7 +21,7 @@ public class Plugin : BaseUnityPlugin
         Me = this; Log = Logger; gameObject.hideFlags = HideFlags.HideAndDontSave; DontDestroyOnLoad(gameObject); useGUILayout = false;
         Mods.Build(); Settings.Load(); harmony = new Harmony("apexstudios.howtofish"); int bad = 0;
         // One by one, so a change in the game only takes away the mods that need it
-        foreach (var t in typeof(Patches).GetNestedTypes().Concat(typeof(FishingPatches).GetNestedTypes())) try { harmony.CreateClassProcessor(t).Patch(); } catch (Exception e) { bad++; Log.LogError("Patch " + t.Name + ": " + e.Message); }
+        foreach (var t in typeof(Patches).GetNestedTypes().Concat(typeof(FishingPatches).GetNestedTypes()).Concat(typeof(AimPatches).GetNestedTypes())) try { harmony.CreateClassProcessor(t).Patch(); } catch (Exception e) { bad++; Log.LogError("Patch " + t.Name + ": " + e.Message); }
         Log.LogInfo($"Apex How to Fish {Version}, made by Apex Studios: {Mods.Rows.Count} rows, {bad} patches failed");
 #if TEST
         gameObject.AddComponent<Test>();
@@ -40,7 +40,7 @@ public class Plugin : BaseUnityPlugin
     void LateUpdate() => Safe("effects", Effects.Tick);
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint) return; GUI.depth = -1000; D.Fit(); Safe("finder", Finder.Draw); Safe("crosshair", Finder.Cross); Safe("hud", Hud.Draw); Safe("draw", Menu.Draw);
+        if (Event.current.type != EventType.Repaint) return; GUI.depth = -1000; D.Fit(); Safe("finder", Finder.Draw); Safe("crosshair", Finder.Cross); Safe("aim", Aimer.Draw); Safe("hud", Hud.Draw); Safe("draw", Menu.Draw);
     }
 }
 

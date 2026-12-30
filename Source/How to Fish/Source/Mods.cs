@@ -83,9 +83,9 @@ static class Mods
     static void At(Page p, string g) { page = p; group = g; }
 
     public static Switch God, Fed, Clean, Air, Fly, Ghost, Dry, WaterWalk, Bite, KeepBait, Knock, Magnet, OneHit, Ammo, NoRecoil, Auto, Magic, Boom, Aura, Freeze, BoatFly, BoatUp, Shiny, Dead, Free, Disco, NoHud, Beams, Bursts, Mark, ListOn, Honest, Remember,
-        SeeCreatures, SeeBosses, SeeItems, SeeBoat, Lines, Rainbow, AutoFish, FishLines, IslandLines;
-    public static Slider Speed, Jump, FlySpeed, Lucky, Reel, Cast, Pull, Weight, Price, Damage, Fire, Spread, Pellets, AuraFar, BoatSpeed, Count, Gravity, Time_, Fog, Fov, Colour, Bloom, See, Hue, Throw, Many;
-    public static Choice After, Catch, Weather, Trail, Ring, Filter, Sky, Cross, Difficulty_;
+        SeeCreatures, SeeBosses, SeeItems, SeeBoat, Lines, Rainbow, AutoFish, FishLines, IslandLines, AimLock, AimShots, AimWalls, AimRing, Trigger;
+    public static Slider Speed, Jump, FlySpeed, Lucky, Reel, Cast, Pull, Weight, Price, Damage, Fire, Spread, Pellets, AuraFar, BoatSpeed, Count, Gravity, Time_, Fog, Fov, Colour, Bloom, See, Hue, Throw, Many, AimCircle, AimSpeed;
+    public static Choice After, Catch, Weather, Trail, Ring, Filter, Sky, Cross, Difficulty_, AimWhen, AimAt, TriggerAt;
     public static Row MenuKeyRow, TeleportRow;
     static Vector3? spot;
 
@@ -118,6 +118,11 @@ static class Mods
         B("Cook all fish", "Cooked for the best price", () => { float best = Best(); int n = 0; foreach (var i in Loose()) { i._cookness.Value = best; n++; } Hud.Say(n + " cooked"); });
         B("Sell all fish", "Every dead fish that nobody holds", Sell);
 
+        At(Page.Combat, "Aim");
+        AimLock = S("Aim lock", "Your view stays on the target"); AimWhen = C("Lock on with", "Hold it, or always", Aimer.When); AimAt = C("Aim at", "What the lock and shots go for", Aimer.Kinds); AimShots = S("Shots find the target", "Bullets and arrows fly to it");
+        AimCircle = V("Aim circle", "How close to your crosshair", 3, 180, 1, 30, "\u00b0"); AimSpeed = V("Aim speed", "Full is at once", 2, 30, 1, 14, ""); AimRing = S("Show the aim circle", "On your screen"); AimWalls = S("Aim through walls", "Also what you cannot see");
+        At(Page.Combat, "Trigger bot");
+        Trigger = S("Trigger bot", "Shoots when your aim is on something"); TriggerAt = C("Shoot at", "What sets it off", Aimer.Kinds);
         At(Page.Combat, "Weapons");
         OneHit = S("One hit kills", "Bosses too"); Damage = V("Damage", "For everything you hit with", 1, 50, 0.5f); Ammo = S("Endless ammo", "The magazine stays full"); NoRecoil = S("No recoil", "The gun stays still");
         Fire = V("Fire rate", "Time between shots", 1, 10, 0.5f); Auto = S("Every gun automatic", "Hold to keep shooting"); Spread = V("Spread", "0 is perfectly straight", 0, 5, 0.1f); Pellets = V("Bullets per shot", "More bullets each time", 1, 20, 1, 1, "");
@@ -242,7 +247,7 @@ static class Mods
             Scale(gun, "wait", ref gun._timeBetweenShots, 1f / Fire.Value); Scale(gun, "wide", ref gun._spread, Spread.Value);
             if (!guns.TryGetValue(gun, out var was)) guns[gun] = was = (gun._fullAuto, gun._projectileCountPerShot); gun._fullAuto = was.auto || Auto.On; gun._projectileCountPerShot = was.pellets * (int)Pellets.Value;
         }
-        Angler.Aura(); Angler.Tick();
+        Angler.Aura(); Angler.Tick(); Aimer.Tick();
         if (NoHud.On != hid) { hid = NoHud.On; PlayerUI.ToggleMainCanvas(!hid); }
         var boat = BoatManager.Boat; if (boat != null) Scale(boat, "fast", ref boat._maxVelocity, BoatSpeed.Value);
     }
