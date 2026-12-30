@@ -1,0 +1,17 @@
+name: Game suggestion
+description: A game you want a mod menu for
+labels: ["game suggestion"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Tell us about it
+      description: Which game is it, and what should the mod menu be able to do? Everyone can read this, so leave out private things.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Apex Loader
+    validations:
+      required: false
